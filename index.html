@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>雨夜騎樓</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/app/ui.css">
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+"three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+"three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+"@dimforge/rapier3d-compat":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js">
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+<div id="ui">
+<section id="title">
+  <div class="wall"></div>
+  <svg class="neon" viewBox="0 0 210 560" aria-hidden="true">
+    <g class="iron"><path d="M0 62H52M0 498H52M0 40V84M0 476V520"/></g>
+    <rect class="board" x="46" y="10" width="154" height="540" rx="10"/>
+    <rect class="tube off" x="58" y="22" width="130" height="516" rx="18"/>
+    <rect class="tube on" x="58" y="22" width="130" height="516" rx="18" pathLength="100"/>
+    <g class="chars"><text x="123" y="120">雨</text><text x="123" y="240">夜</text><text x="123" y="360">騎</text><text x="123" y="480">樓</text></g>
+  </svg>
+  <div class="intro">
+    <h1><span data-t="title">雨夜騎樓</span></h1>
+    <p class="lead" data-t="lead">晚上九點四十分，雨還在下。一百年後，這條街還在。</p>
+    <p class="status" role="status"><span id="status">等電來…</span></p>
+    <p class="go" data-t="go">點一下畫面，走進雨裡</p>
+  </div>
+</section>
+</div>
+<script>
+// Module load failures happen before main.js can report anything. The browser remembers a failed module, so only loading the
+// page anew helps: done here twice at most, counted in sessionStorage. Without storage there is no count, and no reload.
+{const KEY='qilou.retry',MAX=2,zh=/^zh/i.test(new URLSearchParams(location.search).get('lang')||navigator.language||'zh'),status=document.getElementById('status')
+const left=()=>{try{return MAX-(+sessionStorage.getItem(KEY)||0)}catch{return 0}}
+const note=k=>{try{k?sessionStorage.setItem(KEY,k):sessionStorage.removeItem(KEY);return(+sessionStorage.getItem(KEY)||0)===k}catch{return false}}
+window.__retry=()=>{
+  if(window.__retrying)return window.__retrying
+  const k=MAX-left()+1;if(k>MAX||!note(k))return 0
+  window.__retrying=k;clearInterval(watch)
+  const go=()=>setTimeout(()=>location.reload(),k*1500-500)
+  navigator.onLine===false?addEventListener('online',go,{once:true}):go()
+  return k
+}
+window.__arrived=()=>{note(0)}
+window.__again=()=>{note(0);location.reload()}
+if(left()<MAX)status.textContent=zh?`重新載入中（第 ${MAX-left()} 次）…`:`Loading again (try ${MAX-left()})…`
+const tell=k=>{status.textContent=zh?`有些檔案沒送到，正在自動重新載入（第 ${k} 次）`:`Some files did not arrive. Reloading by itself (try ${k})`}
+// A request may also hang for minutes. Until all parts are here, 30 s without a single file arriving counts as failed.
+let files=0,since=performance.now()
+const watch=setInterval(()=>{
+  if(window.__loaded){clearInterval(watch);return}
+  const f=performance.getEntriesByType('resource').length,t=performance.now();if(f!==files||document.hidden){files=f;since=t}
+  if(t-since>30000){clearInterval(watch);window.__loadFailed()}
+},1000)
+const n=new URLSearchParams(location.search).get('shot')
+const show=d=>{
+  const u=document.getElementById('ui');if(window.__ui||u.querySelector('.notice'))return
+  u.innerHTML='<section class="shutter" role="alert"><div class="notice"><h1></h1><p></p><button type="button" class="plate"></button><pre></pre></div></section>'
+  u.querySelector('h1').textContent=zh?'載入失敗':'Could not load'
+  u.querySelector('p').textContent=zh?'有些檔案沒有送到。請檢查網路連線，再重新整理頁面。':'Some files did not arrive. Check your connection, then reload the page.'
+  const b=u.querySelector('button');b.textContent=zh?'重新整理':'Reload';b.onclick=window.__again
+  u.querySelector('pre').textContent=d||''
+}
+const send=t=>{if(n)fetch('/__log/'+n,{method:'POST',body:'BOOT FAILED: '+t})}
+window.__loadFailed=()=>{if(window.__ui){window.__ui.fail(Error('import timed out'));return}const k=window.__retry();if(k){tell(k);return}show();send('a statically imported module did not load (missing file or syntax error)')}
+addEventListener('error',e=>{if(!window.__street&&e.message){show(e.message);send(e.message+' @'+e.filename+':'+e.lineno)}})}
+</script>
+<noscript><p style="position:fixed;inset:auto 0 10% 0;text-align:center">需要啟用 JavaScript。 JavaScript is required.</p></noscript>
+<script type="module" src="src/main.js" onerror="__loadFailed()"></script>
+</body>
+</html>
