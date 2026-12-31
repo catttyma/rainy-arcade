@@ -1,6 +1,6 @@
 // OWNER: app agent. Interface used by main.js: progress, ready, fail, frame. player.js uses bind and the small notices.
 import {goTo as goPlace,place} from '../place.js'
-import {placeNames,placeWords} from './place-words.js'
+import {placeLines,placeNames,placeWords} from './place-words.js'
 import {createGovernor} from './quality.js'
 const words={
   zh:{title:'雨夜騎樓',lead:'晚上九點四十分，雨還在下。一百年後，這條街還在。',go:'點一下畫面，走進雨裡',street:'榕蔭街',roman:'Rongyin St.',
@@ -10,8 +10,8 @@ const words={
     hints:[['WASD','走路'],['滑鼠','看四周'],['Shift','跑步'],['C','蹲下'],['滾輪・右鍵','拉近'],['T','穿越'],['F','拍照'],['R','回起點'],['Esc','放開滑鼠']],
     pad:[['左搖桿','走路'],['右搖桿','看四周'],[0,'使用'],[1,'蹲下'],['RT','跑步'],['LT','拉近'],[3,'穿越'],[2,'拍照']],
     focus:'對焦',auto2:'自動',blur:'景深',none:'無',metres:n=>`${n} 公尺`,retry:n=>`有些檔案沒送到，正在自動重新載入（第 ${n} 次）`,
-    muted:'已靜音',unmuted:'聲音已開啟',hidden:'介面已隱藏，再按 H 顯示',saved:'照片已儲存',notSaved:'照片無法儲存',shoot:'拍照',leave:'離開',
-    stats:'地點與設定',frame:'每幀時間',res:'解析度',draws:'繪製次數',tris:'三角形',quality:'畫質',where:'地點',thanks:'技術啟發自 ',shake:'鏡頭晃動',shakes:['關','輕','一般'],auto:'自動',free:'按 Esc 放開滑鼠後可以調整',slowGpu:'畫面不順？瀏覽器可能在用內建顯示卡。到 Windows「設定 > 系統 > 顯示器 > 圖形」把瀏覽器設為「高效能」，再重開瀏覽器。',
+    muted:'已靜音',unmuted:'聲音已開啟',hidden:'介面已隱藏，再按 H 顯示',saved:'照片已儲存',notSaved:'照片無法儲存',shoot:'拍照',leave:'離開',choose:'要去哪裡？',stay:'留在老街',
+    stats:'地點與設定',frame:'每幀時間',res:'解析度',draws:'繪製次數',tris:'三角形',quality:'畫質',where:'地點',thanks:'技術啟發自 ',auto:'自動',free:'按 Esc 放開滑鼠後可以調整',slowGpu:'畫面不順？瀏覽器可能在用內建顯示卡。到 Windows「設定 > 系統 > 顯示器 > 圖形」把瀏覽器設為「高效能」，再重開瀏覽器。',
     canvas:'雨夜的騎樓老街。點一下開始，用 WASD 走路，用滑鼠看四周，按 T 穿越到一百年後。',reload:'重新整理',
     errors:{webgpu:['今日公休','這個瀏覽器打不開 WebGPU，所以街上的燈亮不起來。',['改用新版 Chrome 或 Edge','到瀏覽器設定開啟「硬體加速」','更新顯示卡驅動程式']],
       lost:['突然停電','跟顯示卡的連線中斷了。重新整理就能回到街上。',['如果一直發生，請關掉其他吃顯示卡的程式','或把畫質調低']],
@@ -24,8 +24,8 @@ const words={
     hints:[['WASD','Walk'],['Mouse','Look'],['Shift','Run'],['C','Crouch'],['Wheel / right button','Zoom'],['T','Travel'],['F','Photo'],['R','Restart'],['Esc','Free mouse']],
     pad:[['Left stick','Walk'],['Right stick','Look'],[0,'Use'],[1,'Crouch'],['RT','Run'],['LT','Zoom'],[3,'Travel'],[2,'Photo']],
     focus:'Focus',auto2:'Auto',blur:'Blur',none:'Off',metres:n=>`${n} m`,retry:n=>`Some files did not arrive. Reloading by itself (try ${n})`,
-    muted:'Sound off',unmuted:'Sound on',hidden:'Controls hidden. Press H to show them',saved:'Photo saved',notSaved:'The photo could not be saved',shoot:'Take photo',leave:'Leave',
-    stats:'Places and settings',frame:'Frame time',res:'Resolution',draws:'Draw calls',tris:'Triangles',quality:'Quality',where:'Place',thanks:'Technically inspired by ',shake:'Camera motion',shakes:['Off','Light','Full'],auto:'Auto',free:'Press Esc to free the mouse and change this',slowGpu:'Not smooth? The browser may be using integrated graphics. In Windows Settings > System > Display > Graphics, set your browser to High performance, then restart it.',
+    muted:'Sound off',unmuted:'Sound on',hidden:'Controls hidden. Press H to show them',saved:'Photo saved',notSaved:'The photo could not be saved',shoot:'Take photo',leave:'Leave',choose:'Where to?',stay:'Stay here',
+    stats:'Places and settings',frame:'Frame time',res:'Resolution',draws:'Draw calls',tris:'Triangles',quality:'Quality',where:'Place',thanks:'Technically inspired by ',auto:'Auto',free:'Press Esc to free the mouse and change this',slowGpu:'Not smooth? The browser may be using integrated graphics. In Windows Settings > System > Display > Graphics, set your browser to High performance, then restart it.',
     canvas:'An old Taiwanese arcade street on a rainy night. Click to start, walk with WASD, look with the mouse, press T to travel 100 years ahead.',reload:'Reload',
     errors:{webgpu:['Closed today','This browser cannot start WebGPU, so the street lights stay dark.',['Use a current version of Chrome or Edge','Turn on hardware acceleration in the browser settings','Update your graphics driver']],
       lost:['Power cut','The connection to the graphics card was lost. Reload to return to the street.',['If it keeps happening, close other programs that use the graphics card','Or choose a lower quality']],
@@ -42,7 +42,7 @@ const teaWords={
     hints:[['WASD','Walk'],['Mouse','Look'],['E','Use'],['Shift','Run'],['C','Crouch'],['Wheel / right button','Zoom'],['T','Travel'],['F','Photo'],['R','Restart'],['Esc','Free mouse']],
     canvas:'A tea house on a foggy mountain at night. Click to start, walk with WASD, look with the mouse, press E to use what you look at, press T to travel 100 years ahead.'}}
 // Labels of things to use are written in Chinese where they are made; English visitors get these.
-const useWords={'climb':['上山去茶屋','Climb to the tea house'],'回老街':'Back to the street','拉開門':'Open the door','關門':'Close the door','推開窗':'Open the window','關上窗':'Close the window'}
+const useWords={'climb':['選擇要去的地方','Choose where to go'],'回老街':'Back to the street','拉開門':'Open the door','關門':'Close the door','推開窗':'Open the window','關上窗':'Close the window'}
 export const translate=o=>Object.assign(useWords,o)
 const store={get(k){try{return localStorage.getItem('qilou.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('qilou.'+k,v)}catch{}}}
 const levels=['auto','0.5','0.75','1','1.25','1.5']
@@ -89,9 +89,8 @@ export function createUI(){
   const quality=el('select',{id:'quality'},...levels.map(v=>el('option',{value:v,textContent:v==='auto'?t.auto:v+'×'})))
   // Another place: loads its page, in the year one is in.
   const where=el('select',{id:'where',onchange(){if(where.value!==place.id){link?.player.release();root.classList.add('leaving');goPlace(where.value,!!link?.actions.later)}}},...Object.keys(placeNames).map(k=>el('option',{value:k,textContent:named(k)})));where.value=place.id
-  const shake=el('select',{id:'shake'},...[0,.5,1].map((v,i)=>el('option',{value:v,textContent:t.shakes[i]})))
   const stats=el('section',{id:'stats',className:'hud',hidden:true,data:{'aria-label':t.stats}},el('h2',{},t.stats,fps),graph,
-    el('dl',{},...Object.entries(cells).flatMap(([k,dd])=>[el('dt',{textContent:t[k]}),dd])),el('label',{},t.where,where),el('label',{},t.quality,quality),el('label',{},t.shake,shake),el('p',{className:'note'},t.thanks,el('a',{href:'https://github.com/norio/tokyo-platform',target:'_blank',rel:'noopener',textContent:'norio/tokyo-platform'})),el('p',{className:'note desk',textContent:t.free}))
+    el('dl',{},...Object.entries(cells).flatMap(([k,dd])=>[el('dt',{textContent:t[k]}),dd])),el('label',{},t.where,where),el('label',{},t.quality,quality),el('p',{className:'note'},t.thanks,el('a',{href:'https://github.com/norio/tokyo-platform',target:'_blank',rel:'noopener',textContent:'norio/tokyo-platform'})),el('p',{className:'note desk',textContent:t.free}))
   const stick=el('div',{id:'stick',className:'hud'}),toast=el('div',{id:'toast',data:{role:'status'}}),cutter=el('div',{id:'cut'})
   // Photo mode. The focus slider runs over log(distance); far left hands it back to whatever is in the centre.
   const back=e=>{e.target.blur();canvas.focus({preventScroll:true})}   // so that the keys walk again
@@ -103,7 +102,26 @@ export function createUI(){
     el('label',{className:'dial'},el('span',{},t.focus,focusText,focusKey),focusAt),el('label',{className:'dial'},el('span',{},t.blur,blurText,blurKey),blurAt),
     el('button',{type:'button',className:'tool',onclick:()=>photo(false)},t.leave,leaveKey)))
   const prompt=el('button',{type:'button',id:'use',className:'plate',hidden:true,onclick:()=>{ui.onUse?.();if(!body.classList.contains('touch'))canvas.focus({preventScroll:true})}},el('span'),el('kbd',{textContent:'E',ariaHidden:'true'})),travelKey=travelBtn.querySelector('kbd')
-  root.append(plates,prompt,tools,stats,hints,stick,travelBtn,toast,frameBox,cutter)
+  // The sign at the temple: where to go from here. Keys 1-4, arrows, click, tap or gamepad; Esc and E close it.
+  const go=id=>{link?.player.release();root.classList.remove('choosing');root.classList.add('leaving');setTimeout(()=>goPlace(id,!!link?.actions.later),350)}
+  const roads=Object.keys(placeNames).filter(k=>k!==place.id).map((k,i)=>el('button',{type:'button',className:'plate road',onclick:()=>go(k)},el('kbd',{textContent:i+1,ariaHidden:'true'}),el('b',{textContent:named(k)}),el('span',{textContent:placeLines[k][zh?0:1]})))
+  const signpost=el('div',{id:'signpost',hidden:true,data:{role:'dialog','aria-modal':'true','aria-label':t.choose},onpointerdown(e){if(e.target===signpost)choose(false)}},el('section',{},el('h2',{textContent:t.choose}),...roads,el('button',{type:'button',className:'tool',onclick:()=>choose(false)},t.stay,el('kbd',{textContent:'Esc'}))))
+  function choose(on=true){
+    if(on===!signpost.hidden)return
+    signpost.hidden=!on;root.classList.toggle('choosing',on);link?.player.release()
+    if(on){document.exitPointerLock?.();roads[0].focus({preventScroll:true})}else{canvas.focus({preventScroll:true});link?.player.resume()}
+  }
+  const stepRoad=n=>{const i=roads.indexOf(document.activeElement);roads[(i<0?0:i+n+roads.length)%roads.length].focus({preventScroll:true})}
+  // Heard before everything else on the page, so that nobody walks or travels behind the sign.
+  addEventListener('keydown',e=>{
+    if(signpost.hidden||e.ctrlKey||e.metaKey||e.altKey)return
+    e.stopImmediatePropagation();if(e.code==='Tab'||e.code==='Enter'||e.code==='Space')return
+    e.preventDefault();if(e.repeat)return
+    const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1]
+    if(n)roads[n-1]?.click();else if(e.code==='Escape'||e.code==='KeyE')choose(false)
+    else if(e.code==='ArrowDown'||e.code==='KeyS')stepRoad(1);else if(e.code==='ArrowUp'||e.code==='KeyW')stepRoad(-1)
+  },true)
+  root.append(signpost,plates,prompt,tools,stats,hints,stick,travelBtn,toast,frameBox,cutter)
 
   // The device used last decides which keys the plates name. Nothing pops up when another one is plugged in.
   let device='',letters=null
@@ -151,6 +169,7 @@ export function createUI(){
   }
   // Buttons of the gamepad. Returns true when the press is spent here.
   function padKey(k){
+    if(!signpost.hidden){if(k==='use')document.activeElement?.click?.();else if(k==='crouch')choose(false);else if(k==='up'||k==='left')stepRoad(-1);else if(k==='down'||k==='right')stepRoad(1);return true}
     const inPhoto=root.classList.contains('photo')
     if(inPhoto){if(k==='use')wantPhoto=true;else if(k==='crouch'||k==='photo')photo(false);else if(k==='left'||k==='right')nudge(k==='left'?-1:1);else if(k==='up'||k==='down')blurTo(blur+(k==='up'?.1:-.1));else return false;return true}
     if(k==='travel')travel();else if(k==='photo')photo(true);else if(k==='help')help();else return false
@@ -176,8 +195,6 @@ export function createUI(){
   let governor=null
   if(!levels.includes(mode))mode='auto'
   quality.value=mode
-  shake.value=['0','0.5','1'].includes(store.get('shake'))?store.get('shake'):'1'
-  shake.onchange=()=>{store.set('shake',shake.value);if(link)link.actions.shake=+shake.value;shake.blur();canvas.focus({preventScroll:true})}
   function setQuality(q){if(!link||link.actions.quality===q)return;link.actions.quality=q;link.actions.layout?.()}
   quality.onchange=()=>{mode=quality.value;store.set('quality',mode);governor?.ignore(2);setQuality(mode==='auto'?governor.level:+mode);quality.blur();canvas.focus({preventScroll:true})}
   function adapt(ms,speed){
@@ -279,11 +296,10 @@ export function createUI(){
     },
     // Called by player.js
     bind(l){
-      link=l;if(l.actions.fixed)return
-      l.actions.shake=+shake.value
+      link=l;if(l.actions.fixed)return
       governor=createGovernor(known||{level:l.actions.weak?.625:1});l.actions.quality=mode==='auto'?governor.level:+mode
     },
-    input,pad:padKey,get device(){return device},
+    choose,input,pad:padKey,get device(){return device},
     started(){body.classList.add('started');help(true)},
     walked(d){walked+=d;if(walked>9&&!hints.classList.contains('gone'))help(false)},
     locked(on){root.classList.toggle('locked',on)},

@@ -8,7 +8,6 @@
 //   ctx.physics.field(height,x0,z0,x1,z1,pitch)   ground that is not one of the registered floors
 //   ctx.physics.force(f)                          f(dt,time) before every step: aerodynamics, buoyancy
 //   ctx.physics.stuck                             0 free .. 1 the walker is held up by something wedged
-//   ctx.physics.knock()                           {x,z} impulse (Ns) loose things gave the walker since the last call
 //   ctx.physics.hit(f)                            f(handleA|null,handleB|null,impulse Ns) on every hard contact, after the step
 import * as T from 'three/webgpu'
 import RAPIER from '@dimforge/rapier3d-compat'
@@ -29,8 +28,7 @@ const shape=s=>{
 }
 export function createPhysics(place){
   const queue=[],fields=[],forces=[],hits=[],list=[],byCollider=new Map(),doors=[],dark=[]
-  const blow={x:0,z:0},given={x:0,z:0}
-  let w=null,events=null,feet=null,sole=null,spare=0,time=0,stuck=0
+  let w=null,events=null,feet=null,spare=0,time=0,stuck=0
   const wall=(x0,y0,z0,x1,y1,z1,k=meets.ground)=>w.createCollider(C.cuboid((x1-x0)/2,(y1-y0)/2,(z1-z0)/2).setTranslation((x0+x1)/2,(y0+y1)/2,(z0+z1)/2).setCollisionGroups(k).setFriction(.7))
   function make(h){
     const o=h.o,d=B.dynamic().setTranslation(...o.at).setLinearDamping(o.drag??.05).setAngularDamping(o.spinDrag??.2).setCcdEnabled(!!o.fast)
@@ -44,7 +42,7 @@ export function createPhysics(place){
   const api={
     get world(){return w},get stuck(){return stuck},bodies:list,
     body(o){const h={o,kind:o.kind,rb:null,view:o.view||null,pos:new T.Vector3(...o.at),quat:new T.Quaternion(...(o.turn||[0,0,0,1])),p0:new T.Vector3(...o.at),q0:new T.Quaternion(...(o.turn||[0,0,0,1])),moving:true};list.push(h);w?make(h):queue.push(h);return h},
-    field(...a){fields.push(a)},knock(){given.x=blow.x;given.z=blow.z;blow.x=blow.z=0;return given},force(f){forces.push(f)},hit(f){hits.push(f)},
+    field(...a){fields.push(a)},force(f){forces.push(f)},hit(f){hits.push(f)},
     settle({floors,obstacles,solids}){
       w=new RAPIER.World({x:0,y:-9.81,z:0});w.timestep=STEP;events=new RAPIER.EventQueue(true)
       for(const [x0,z0,x1,z1,a,b] of floors){
@@ -65,7 +63,7 @@ export function createPhysics(place){
       // The walker weighs 65 kg and is driven at his own speed: a kick shares his momentum, a wedged thing stops him.
       // Upright sides: a round foot would press cans and bottles into the ground.
       feet=w.createRigidBody(B.dynamic().setTranslation(0,-50,0).lockRotations().enabledTranslations(true,false,true).setGravityScale(0))
-      sole=w.createCollider(C.cylinder(.84,.25).setTranslation(0,.84,0).setMass(65).setCollisionGroups(meets.walker).setFriction(.3).setRestitution(0),feet)
+      w.createCollider(C.cylinder(.84,.25).setTranslation(0,.84,0).setMass(65).setCollisionGroups(meets.walker).setFriction(.3).setRestitution(0),feet)
       // Put to sleep by hand, a body sinks through what it lies on (Rapier 0.21). So those are let fall asleep by themselves here.
       const [rest,rise]=[true,false].map(k=>queue.filter(h=>!!h.o.asleep===k));queue.length=0;for(const h of rest)make(h)
       for(let i=0;i<90&&rest.some(h=>!h.rb.isSleeping());i++)w.step()
@@ -93,9 +91,7 @@ export function createPhysics(place){
         for(const f of forces)f(STEP,time)
         if(i===n-1)for(const h of list){h.moving=!h.rb.isSleeping();if(h.moving||!h.still){h.p0.copy(h.pos);h.q0.copy(h.quat)}}
         w.step(events)
-        events.drainContactForceEvents(e=>{const a=byCollider.get(e.collider1())||null,b=byCollider.get(e.collider2())||null;
-          if(e.collider1()===sole.handle||e.collider2()===sole.handle){const h=a||b,F=Math.hypot(e.totalForce().x,e.totalForce().z)*STEP,x=feet.translation().x-h.pos.x,z=feet.translation().z-h.pos.z,d=Math.hypot(x,z)||1;blow.x+=x/d*F;blow.z+=z/d*F}
-          for(const f of hits)f(a,b,e.totalForceMagnitude()*STEP)})
+        events.drainContactForceEvents(e=>{const a=byCollider.get(e.collider1())||null,b=byCollider.get(e.collider2())||null;for(const f of hits)f(a,b,e.totalForceMagnitude()*STEP)})
         for(const h of list)if(!h.rb.isSleeping()){keep(h);if(h.pos.y<-40)h.rb.sleep()}
       }
       if(walker&&n){ // what was in the way takes its share of the step back

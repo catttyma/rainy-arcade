@@ -1,34 +1,26 @@
 // Bell on the lookout, the cat on its bench (and the stone cat of 2126), stools and baskets one can knock over.
 import * as T from 'three/webgpu'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {attribute,mix,positionLocal,uniform} from 'three/tsl'
-import {box,group,mesh,paint,random,rod} from '../kit.js'
+import {group,mesh,paint} from '../kit.js'
 import {deeds} from '../deeds.js'
 import {clearing} from '../engine/shared.js'
 import {things} from './things.js'
 import {mountain} from './things-tea.js'
 import {area,bell as B,cat as C} from './tea-plan.js'
-import {TAU,hull,lathe,lerp,skin,surf,tube} from './props_lib.js'
+import {TAU,lerp,skin,slab,surf,tube} from './props_lib.js'
+import {kind} from './things-shapes.js'
+import {loose,piece,put} from './tea-carved.js'
 import {clamp,damp,ease,fuse,holder,moving,part} from './tea-props-kit.js'
 
 export function buildBell(ctx){
-  const {now,later,root,shared}=ctx,floor=area.top.y,wood=paint(later?0x67625a:0x54402e,.85,0,{finish:'wood'}),bronze=later?paint(0x4f7a68,.75,.35):paint(0x80602f,.38,.85),dark=later?paint(0x3f5f52,.85,.2):paint(0x4a3820,.5,.8),iron=paint(0x2c2824,.65,.5),rope=paint(later?0x6d6650:0x9b875c,.95)
-  // Two pairs of crossed poles, lashed with rope, carry one beam.
+  const {now,later,root,shared}=ctx,floor=area.top.y,wood=paint(later?0x67625a:0x54402e,.85,0,{finish:'wood'}),bronze=later?paint(0x4f7a68,.75,.35):paint(0x80602f,.38,.85),relief=later?paint(0x6d8a70,.7,.35):paint(0xb08a4a,.3,.85),dark=later?paint(0x3f5f52,.85,.2):paint(0x5c4526,.42,.8),iron=paint(0x2c2824,.65,.5),rope=paint(later?0x6d6650:0x9b875c,.95)
+  // Two pairs of crossed poles, lashed with rope, carry one beam (tools/blender/tea-bell.py).
   const f=group(root,B.x,floor,B.z,.14),y=B.y-floor+.24;if(later)f.rotation.z=.03
-  for(const s of [-1,1]){
-    for(const t of [-1,1])rod(f,wood,s*.56,-.12,t*.44,s*.43-t*.012,y+.36,-t*.085,.036,9)
-    rod(f,wood,s*.52,.42,-.32,s*.52,.44,.32,.021,7);for(let k=0;k<5;k++){const o=mesh(f,new T.TorusGeometry(.062,.0085,5,16),rope,s*.445,y+.085+k*.016,0,Math.PI/2+.25*(k%2?1:-1),.2*s);o.scale.set(.9,1.15,1)}
-    for(const t of [-1,1])mesh(f,new T.TorusGeometry(.036,.007,5,14),rope,s*.52,.43,t*.315,.2,0,0)
-  }
-  rod(f,wood,-.72,y+.115,.012,.7,y+.1,-.01,.05,10);rod(f,wood,-.53,.5,.27,.53,.47,.27,.019,7)
-  for(const x of [0])mesh(f,new T.TorusGeometry(.056,.0075,6,22),iron,x,y+.107,0,0,Math.PI/2,0);for(const s of [-1,1])tube(f,iron,[[0,y+.05,s*.03],[0,y+.03,s*.02],[0,y+.005,s*.012],[0,y-.004,0]],.007,10,6)
+  put(f,'bellframe',{0:wood,1:rope,2:iron})
   ctx.obstacles.push([B.x-.66,B.z-.4,B.x-.38,B.z+.44,floor,floor+1.9],[B.x+.38,B.z-.44,B.x+.66,B.z+.4,floor,floor+1.9],[B.x-.4,B.z-.16,B.x+.4,B.z+.3,floor+.6,floor+1.9])
   // Origin at the pin the bell swings on.
-  const g=holder(ctx,B.x,floor+y,B.z,.14),body=part(ctx,fuse(p=>{
-    mesh(p,lathe([[0,-.052],[.03,-.052],[.075,-.07],[.1,-.1],[.112,-.16],[.121,-.24],[.137,-.31],[.156,-.352],[.158,-.366],[.147,-.368],[.128,-.32],[.108,-.24],[.1,-.16],[.088,-.11],[0,-.075]],40),bronze)
-    for(const [v,r,k] of [[-.115,.1035,.0035],[-.128,.107,.002],[-.262,.1245,.003],[-.275,.127,.002],[-.335,.1485,.0035]])mesh(p,new T.TorusGeometry(r,k,5,44),dark,0,v,0,Math.PI/2)
-    for(let k=0;k<4;k++)for(let i=0;i<3;i++)for(let j=0;j<3;j++){const a=k*TAU/4+(j-1)*.2+.78,v=-.15-i*.026,r=.111+i*.0035;mesh(p,new T.SphereGeometry(.0062,7,5),dark,Math.cos(a)*r,v,Math.sin(a)*r)}
-    mesh(p,new T.TorusGeometry(.026,.0085,7,18),dark,0,-.03,0);rod(p,iron,-.05,0,0,.05,0,0,.006,6)
-  }),g),clap=part(ctx,fuse(p=>{rod(p,iron,0,0,0,0,-.24,0,.006,6);mesh(p,new T.SphereGeometry(.028,14,10),dark,0,-.255,0);tube(p,rope,[[0,-.27,0],[.006,-.42,.004],[-.004,-.6,-.004],[0,-.74,0]],.0062,14,6);mesh(p,lathe([[0,-.8],[.008,-.797],[.0145,-.765],[.011,-.74],[0,-.735]],10),rope)}),g,0,-.075,0)
+  const g=holder(ctx,B.x,floor+y,B.z,.14),body=part(ctx,piece('bell',{0:bronze,1:relief,2:dark}),g),clap=part(ctx,piece('clapper',{0:iron,1:dark,2:rope}),g,0,-.075,0)
   const s={a:0,v:0,c:0,w:0,hold:0,k:0,flock:0,last:9}
   ctx.use({id:'bell',x:B.x,y:B.y-.05,z:B.z,r:.45,reach:2.3,label:'搖銅鈴',act(){
     const w=shared.walker,side=w&&w.z<B.z?1:-1;s.v=clamp(s.v+side*2.3,-3.4,3.4);s.w=clamp(s.w-side*3.2,-4.5,4.5)
@@ -50,47 +42,39 @@ export function buildBell(ctx){
   })
 }
 
-// --- the cat: a grey tabby with a white bib. Facing -Z, lying on its belly ---
-const egg=(x,y,z,a,b,c,nu=14,nv=9)=>skin((u,v)=>{const p=u*TAU,q=v*Math.PI;return[x+a*Math.sin(q)*Math.cos(p),y+b*Math.sin(q)*Math.sin(p),z-c*Math.cos(q)]}).geo(nu,nv)
-function catParts(stone){
-  const fur=stone||paint(0x8d8272,.93),dark=stone||paint(0x4b4238,.94),cream=stone||paint(0xe9e2d2,.92),nose=stone||paint(0xb0685c,.5),eye=paint(0xa9b83e,.06,0,{glow:.2}),slit=paint(0x070707,.2),pink=stone||paint(0xa8695e,.8),whisk=paint(0xefe9dc,.6)
-  const body=g=>{
-    const b=hull([[-.2,.034,.128,.09,.05],[-.165,.062,.156,.088,.012],[-.09,.074,.158,.08,0],[0,.082,.156,.075,0],[.09,.098,.166,.075,0],[.16,.094,.15,.068,0],[.215,.058,.108,.055,.004],[.24,.018,.07,.05,.02]],.95);mesh(g,b.geo(30,24),cream)
-    mesh(g,b.patch((s,t)=>{const v=lerp(.1,.985,t),e=.03*Math.sin(v*21)+.02*Math.sin(v*47+1);return[lerp(-.02-e+.16*(1-v)**2,.52+e-.16*(1-v)**2,s),v]},.0022,24,24,.03),fur)
-    for(let i=0;i<9;i++)for(const s of[0,1])mesh(g,b.patch((p,q)=>{const u=lerp(.238,.03+.03*(i%2),p),w=.011*Math.sin(Math.PI*Math.min(1,p*.9+.08));return[s?.5-u:u,.24+i*.075+.035*p+(q-.5)*w]},.0034,10,1,.05),dark)
-    mesh(g,b.patch((p,q)=>[.25+(q-.5)*.03,lerp(.18,.93,p)],.0036,18,2,.05),dark)
-    for(const s of[-1,1]){mesh(g,egg(s*.074,.058,.125,.036,.058,.088),fur);mesh(g,egg(s*.07,.016,.075,.02,.016,.045,10,7),cream);mesh(g,egg(s*.034,.017,-.215,.019,.017,.046,12,8),cream);mesh(g,egg(s*.05,.066,-.135,.03,.055,.045,12,8),fur)}
-    mesh(g,egg(0,.085,-.178,.045,.056,.04),cream)
-  },head=g=>{
-    const h=skin((u,v)=>{const a=u*TAU,b=v*Math.PI,c=-Math.cos(b);return[.058*Math.sin(b)*Math.cos(a)*(1+.08*c),.05*Math.sin(b)*Math.sin(a),.052*c]});mesh(g,h.geo(26,18),fur)
-    for(let i=-2;i<=2;i++)mesh(g,h.patch((s,t)=>[.25+i*.045+(s-.5)*.018,lerp(i%2?.27:.31,.56,t)],.0014,2,6,.15),dark)
-    for(const s of[-1,1]){
-      mesh(g,egg(s*.013,-.018,-.047,.0175,.0135,.0165,12,8),cream);mesh(g,egg(s*.024,-.02,-.018,.03,.027,.031,10,8),cream)
-      const ear=(k,o)=>surf((u,v)=>{const a=(u-.5)*2,w=.023*(1-v)**.85*k;return[s*(.033+.01*v)+a*w,.03+.05*v*k,-.004+o+.012*a*a-.005*v]},8,6,{two:true});mesh(g,ear(1,0),fur);mesh(g,ear(.72,-.0035),pink)
-      if(stone)mesh(g,egg(s*.0235,.007,-.04,.0125,.0085,.0085,12,8),stone);else{mesh(g,egg(s*.0235,.008,-.0405,.0108,.0093,.0085,12,8),eye);mesh(g,egg(s*.0235,.008,-.0405,.0028,.007,.0098,8,8),slit);for(let i=0;i<3;i++)tube(g,whisk,[[s*.026,-.014+i*.004,-.055],[s*.06,-.014+i*.008,-.058],[s*.088,-.022+i*.013,-.05]],.0005,5,3)}
-    }
-    mesh(g,egg(0,-.006,-.0625,.0062,.0045,.004,8,6),nose)
-  },lids=g=>{for(const s of [-1,1])mesh(g,surf((u,v)=>{const a=u*TAU,q=v*Math.PI/2;return[s*.0235+.0122*Math.sin(q)*Math.cos(a),.0112*Math.cos(q),.0108*Math.sin(q)*Math.sin(a)]},14,7,{c:[s*.0235,-.02,0]}),fur)}
-  const tail=pts=>g=>{const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),f=c.computeFrenetFrames(30,false)
-    const s=skin((u,v)=>{const i=Math.round(v*30),p=c.getPoint(v),a=u*TAU,r=.0185*Math.sqrt(Math.max(0,1-v**9));p.addScaledVector(f.normals[i],Math.cos(a)*r).addScaledVector(f.binormals[i],Math.sin(a)*r);return[p.x,p.y,p.z]})
-    const geo=surf(s.f,10,30,{raw:true,c:[0,0,0]}),uvs=geo.attributes.uv;mesh(g,geo,fur);return uvs}
-  return{body,head,lids,tail}
+// --- the cat: a grey tabby with a white bib. Facing -Z, lying on its belly. Body and head: tools/blender/tea-cat.py ---
+const EYE=paint(0xffffff,.07,0,{glow:.07}),LIP=paint(0xffffff,.55)
+const whiskers=g=>{const m=paint(0xefe9dc,.6);for(const s of[-1,1])for(let i=0;i<4;i++)tube(g,m,[[s*.0165,-.0135-i*.0028,-.0555],[s*.05,-.01-i*.008,-.061],[s*.085,-.02-i*.012,-.05]],.0005,6,3)}
+// Lids: one mesh in three shapes, wide open, half and shut (0, .5, 1), each lying in the skin of the face.
+function lids(fur){
+  const [g,h,k]=[0,1,2].map(i=>piece('cat-lid'+i,{0:fur},true));g.setAttribute('half',h.attributes.position);g.setAttribute('shut',k.attributes.position);g.setAttribute('normal',h.attributes.normal);return g
+}
+// The tail between its two shapes: rings of fur along a curve, dark bands, a dark tip.
+function tail(pts,stone){
+  const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),M=56,W=12,f=c.computeFrenetFrames(M,false),P=[],N=[],U=[],C=[],R=[],I=[],q=new T.Vector3(),n=new T.Vector3(),h=(i,j)=>{const x=Math.sin(i*127.1+j*311.7)*43758.5453;return x-Math.floor(x)}
+  for(let i=0;i<=M;i++){const v=i/M;c.getPoint(v,q);const r=(.0168+.0048*Math.sin(Math.min(1,v*1.15)*Math.PI*.8))*Math.sqrt(Math.max(0,1-v**14))*(i?1:.6),b=Math.sin(v*50),band=stone?0:Math.max(Math.min(1,Math.max(0,(b+.05)*1.6)),v>.88?1:0)
+    for(let j=0;j<=W;j++){const k=j%W,a=k/W*TAU,e=r*(1+.13*(h(i,k)-.5)),t=.13*(h(i+7,k)-.5);n.copy(f.normals[i]).multiplyScalar(Math.cos(a)).addScaledVector(f.binormals[i],Math.sin(a));P.push(q.x+n.x*e,q.y+n.y*e,q.z+n.z*e);n.addScaledVector(f.tangents[i],t+(v>.96?(v-.96)*24:0)).normalize();N.push(n.x,n.y,n.z);U.push(0,0)
+      const d=.88+.24*h(i,k+3);if(stone)C.push(stone.color.r,stone.color.g,stone.color.b);else C.push(...[[.225,.042],[.2,.037],[.17,.032]].map(([x,y])=>(x+(y-x)*band)*d));R.push(.95,0,0,0);if(i&&j){const o=(i-1)*(W+1)+j-1,s=o+W+1;I.push(o,o+1,s,o+1,s+1,s)}}}
+  const g=new T.BufferGeometry();for(const [k,a,s] of [['position',P,3],['normal',N,3],['uv',U,2],['color',C,3],['pbr',R,4]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));g.setIndex(I);return g
 }
 export function buildCat(ctx){
   const {now,shared}=ctx,yb=C.y-.12                                            // the bench itself is part of tea-terrain.js
   const facing=-1.95
   if(!now){
-    const p=catParts(paint(0x62615a,.95)),g=holder(ctx,C.x,yb,C.z,facing);g.scale.setScalar(1.12)
-    const m=part(ctx,fuse(q=>{p.body(q);const h=group(q,0,.182,-.212);h.rotation.x=.1;p.head(h);const t=group(q,.03,.095,.2);p.tail(REST)(t);mesh(q,lathe([[0,.012],[.13,.01],[.15,-.004],[0,-.006]],20),paint(0x5a5952,.95)).scale.set(.9,1,1.9)}),g)
+    const stone=paint(0x6c6b63,.95),g=holder(ctx,C.x,yb,C.z,facing),at=(q,x,y,z,rx=0)=>q.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,0,0)),new T.Vector3(1,1,1)));g.scale.setScalar(1.12)
+    const m=part(ctx,mergeGeometries([piece('cat-body',{0:stone}),at(mergeGeometries(['head','nose','lid2'].map(k=>piece('cat-'+k,{0:stone}))),0,.182,-.208,.1),at(tail(REST,stone),.03,.095,.2),
+      fuse(q=>slab(q,paint(0x5a5952,.95),.012,-.004,-.01,.29,.02,.54,.006))]),g)
     m.visible=deeds.has('cat');deeds.on(k=>{if(k==='cat')m.visible=true});return
   }
-  const p=catParts(),g=holder(ctx,C.x,yb,C.z,facing);g.scale.setScalar(1.1)
-  const body=part(ctx,fuse(p.body),g),head=part(ctx,fuse(p.head),g,0,.186,-.212),lids=part(ctx,fuse(p.lids),head,0,.008,-.0405)
+  const g=holder(ctx,C.x,yb,C.z,facing);g.scale.setScalar(1.1)
+  const fur=paint(0xffffff,.93),body=part(ctx,piece('cat-body',{0:fur},true),g),head=part(ctx,mergeGeometries([piece('cat-head',{0:fur},true),piece('cat-nose',{0:LIP},true),piece('cat-eye',{0:EYE},true),fuse(whiskers)]),g,0,.186,-.212),lid=part(ctx,lids(fur),head)
   head.userData.lit=1
   // The tail is one mesh between two shapes.
-  const a=fuse(p.tail(REST)),b=fuse(p.tail(CURL)),curl=uniform(0);a.setAttribute('to',b.attributes.position);a.setAttribute('toN',b.attributes.normal)
-  const m=moving('now').clone();m.colorNode=moving('now').colorNode;m.roughnessNode=moving('now').roughnessNode;m.metalnessNode=moving('now').metalnessNode;m.positionNode=mix(positionLocal,attribute('to','vec3'),curl)
-  const tail=part(ctx,a,g,.03,.095,.2);tail.material=m
+  const a=tail(REST),b=tail(CURL),curl=uniform(0);a.setAttribute('to',b.attributes.position);a.setAttribute('toN',b.attributes.normal)
+  const own=at=>{const o=moving('now'),m=o.clone();m.colorNode=o.colorNode;m.roughnessNode=o.roughnessNode;m.metalnessNode=o.metalnessNode;m.positionNode=at;return m}
+  const m=own(mix(positionLocal,attribute('to','vec3'),curl)),shut=uniform(.22),v=shut.mul(2)
+  lid.material=own(positionLocal.mul(v.sub(1).mul(v.sub(2)).mul(.5)).add(attribute('half','vec3').mul(v.mul(v.sub(2)).negate())).add(attribute('shut','vec3').mul(v.mul(v.sub(1)).mul(.5))))
+  const brush=part(ctx,a,g,.03,.095,.2);brush.material=m
   const s={t:99,pet:0,side:1,lean:1,ph:0,purr:99,lid:.25,yaw:0,sleepy:0}
   ctx.use({id:'cat',x:C.x,y:C.y+.04,z:C.z,r:.5,reach:2.3,label:'摸貓',act(){// Every stroke counts: the head turns to the other side of the hand, and one purr runs on instead of piling up.
     if(s.t<.35)return;s.side*=-1;s.t=0;s.sleepy=14;deeds.set('cat')}})
@@ -102,10 +86,16 @@ export function buildCat(ctx){
     body.scale.set(1+.012*br,1+.016*br+.02*k,1);body.rotation.z=.035*rub
     const look=Math.tanh((Math.sin(t*.21)+.6*Math.sin(t*.37+2))*1.5)*.5*(1-k)
     head.position.set(.006*rub,.186+.0022*br+.021*k,-.212-.008*k);head.rotation.set((.06+.04*Math.sin(t*.31))*(1-k)+(.33+.05*Math.sin(s.ph*4.2))*k,look+s.yaw+.16*rub,.06*Math.sin(t*.17)*(1-k)+.2*rub+s.lean*.14*k)
-    lids.rotation.x=lerp(.95,-1.42,clamp(s.lid));curl.value=ease(clamp(k*.92+.06*Math.sin(t*.8)+.05));tail.rotation.y=.07*Math.sin(t*.9)+.1*k*Math.sin(s.ph*1.9)
+    shut.value=clamp(s.lid);curl.value=ease(clamp(k*.92+.06*Math.sin(t*.8)+.05));brush.rotation.y=.07*Math.sin(t*.9)+.1*k*Math.sin(s.ph*1.9)
   })
 }
-const REST=[[0,0,0],[.07,-.02,.03],[.125,-.05,-.04],[.12,-.075,-.13],[.08,-.077,-.2]],CURL=[[0,0,0],[.055,.03,.05],[.085,.1,.05],[.07,.165,.015],[.015,.185,.0]]
+const REST=[[0,0,0],[.07,-.02,.03],[.125,-.05,-.04],[.125,-.075,-.13],[.105,-.077,-.2]],CURL=[[0,0,0],[.055,.03,.05],[.085,.1,.05],[.07,.165,.015],[.015,.185,.0]]
 
 // --- loose things ---
-export const buildLoose=ctx=>things(ctx,mountain(ctx.later),{lost:(p,b)=>!b.h.moving&&!ctx.floors.some(f=>p.x>f[0]&&p.x<f[2]&&p.z>f[1]&&p.z<f[3]&&p.y>Math.min(f[4],f[5])-.1&&p.y<Math.max(f[4],f[5])+1.3)})
+// Stools and baskets of this place wear the figures of tools/blender/tea-weave.py; what they touch stays as in things-shapes.js.
+const wear=later=>{
+  const w=(c,r=.7)=>paint(c,later?.92:r,0,{finish:'wood'}),leg=w(later?0x5b554b:0x4f3521,.8),c1=paint(later?0x7a7058:0xa98a54,.8),c2=paint(later?0x625a46:0x7d6238,.8),c3=paint(later?0x574f3e:0x5f4829,.8)
+  kind('woodStool',later).geo=loose('lowstool',{0:w(later?0x686256:0x74502f,.6),1:leg});kind('redWoodStool',later).geo=loose('lowstool',{0:w(later?0x6d5a50:0x6e3324,.6),1:leg})
+  for(const [k,n] of [['basket','basket'],['flatBasket','flatbasket']])kind(k,later).geo=loose(n,{0:c1,1:c2,2:c3,3:c2})
+}
+export const buildLoose=ctx=>{wear(ctx.later);return things(ctx,mountain(ctx.later),{lost:(p,b)=>!b.h.moving&&!ctx.floors.some(f=>p.x>f[0]&&p.x<f[2]&&p.z>f[1]&&p.z<f[3]&&p.y>Math.min(f[4],f[5])-.1&&p.y<Math.max(f[4],f[5])+1.3)})}

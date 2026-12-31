@@ -75,7 +75,6 @@ export function createClimber(world,start){
       if(g===null){m.x=x;m.z=z;break}
       m.y=g;m.moved+=hypot(m.x-x,m.z-z)
     }
-    m.lostX=m.vx-(m.x-x0)/dt;m.lostZ=m.vz-(m.z-z0)/dt // taken by walls and edges, felt in body.js
     m.vx=(m.x-x0)/dt;m.vz=(m.z-z0)/dt;m.speed=hypot(m.vx,m.vz)
     safe[k0]=[m.x,m.z,m.y]
     settle(m,'floor','rise',m.y,26,dt)

@@ -2,6 +2,7 @@
 import * as T from 'three/webgpu'
 import {ball,box,drawText,drawVertical,glass,group,label,mesh,paint,random,sheet} from '../kit.js'
 import {TAU,clamp,extrude,lathe,lerp,noise,proto,rod,slab,surf,tube} from './props_lib.js'
+import {part,pick,put} from './street-carved.js'
 const dark=paint(0x1b1d1f,.6),metal=paint(0x8d9395,.4,.75),wood=paint(0x85603c,.75,0,{finish:'wood'}),bamboo=paint(0xb08d52,.7),white=paint(0xe9e6db,.6),foam=paint(0xdeded6,.8),foamOld=paint(0xa9a68f,.95),soil=paint(0x2a1f17,.98),terra=paint(0x9c4f30,.8),moss=paint(0x3d4a22,.97),rust=paint(0x6b3c23,.93,.12,{finish:'rust'}),red=paint(0xae1f19,.45),gold=paint(0xd3a23a,.35,.7),yellow=paint(0xe0b32a,.5)
 const L={}
 const bottle=lathe([[0,0],[.03,0],[.033,.008],[.033,.13],[.028,.155],[.014,.178],[.0135,.2],[.016,.201],[.016,.216],[0,.218]],12),canShape=lathe([[0,0],[.026,0],[.032,.008],[.032,.105],[.027,.118],[0,.118]],14)
@@ -25,8 +26,8 @@ export function vending(root,ctx,x,z,ry){
 export function bins(root,ctx,x,z,ry){
   const l=ctx.later,g=group(root,x,x*x>16?.15:0,z,ry);ctx.block(x,z,.55,1.3);L.bins??=['一般垃圾','資源回收'].map((t,i)=>label(200,90,(c,w,h)=>{c.fillStyle=i?'#1c7c4c':'#444b50';c.fillRect(0,0,w,h);drawText(c,t,w/2,h/2,42,'#fff')}))
   for(const i of[0,1]){const m=l?paint(i?0x6b7d5c:0x716d62,.92):paint(i?0x1f6e47:0x50575b,.5),q=group(g,-.32+i*.64);if(l&&i){q.rotation.set(-1.4,.3,0);q.position.set(.4,.22,.2)}
-    mesh(q,surf((u,v)=>{const a=u*TAU,n=6,c=Math.cos(a),s=Math.sin(a),r=(Math.abs(c)**n+Math.abs(s)**n)**(1/n),k=lerp(.2,.265,v);return[c/r*k,.06+v*.78,s/r*k]},28,6,{two:true,c:[0,.4,0]}),m);if(!l||!i){mesh(q,surf((u,v)=>{const x=(u-.5)*.56,z=(v-.5)*.58;return[x,.86+.07*(1-(z/.3)**2)*(1-(x/.4)**2),z]},8,8,{two:true,c:[0,0,0]}),m);for(const k of[-1,1])rod(q,m,k*.2,.85,-.3,k*.2,.88,-.24,.02)}rod(q,dark,-.2,.07,-.17,-.14,.07,-.17,.07,14);rod(q,dark,.14,.07,-.17,.2,.07,-.17,.07,14);if(!l)sheet(q,L.bins[i],0,.56,.247,.28,.126,-.08)}
-  if(!l)for(let i=0;i<2;i++){const k=mesh(g,new T.SphereGeometry(1,18,14),paint(i?0xd5d8d6:0x2a2d31,.35),-.7-.12*i,.19-.04*i,.12+i*.24),a=k.geometry.attributes.position;for(let j=0;j<a.count;j++){const X=a.getX(j),Y=a.getY(j),Z=a.getZ(j),n=1+.3*(noise(X*3+i*4,Y*3,Z*3)-.5),t=Y>.8?1+(Y-.8)*1.6:1;a.setXYZ(j,X*.21*n*(Y>.85?.6:1),Y*.2*t,Z*.2*n*(Y>.85?.6:1))}k.geometry.computeVertexNormals()}
+    for(const p of part('street-bin',{0:m,1:l&&i?null:m,2:dark,3:l?rust:metal}))put(q,p);if(!l)sheet(q,L.bins[i],0,.56,.247,.28,.126,-.08)}
+  if(!l){put(g,pick('street-bag',0,paint(0xd5d8d6,.3)),-.7,0,.12,0,.6);put(g,pick('street-bag',2,red),-.7,0,.12,0,.6);put(g,pick('street-bag',1,paint(0x2a2d31,.26)),-.82+.5*Math.cos(2.2),0,.36+.5*Math.sin(2.2),0,2.2)}
 }
 export const crateProto=(cap=true)=>{L.beer??=label(256,96,(c,w,h)=>{c.fillStyle='#1b7a43';c.fillRect(0,0,w,h);drawText(c,'福榕生啤',w/2,h/2,54,'#fff6cf',{weight:900})});return proto(g=>{
   const m=CRATE,W=.42,D=.32,H=.27;box(g,m,0,.01,0,W,.02,D);for(const s of[-1,1]){for(const y of[.03,.1,H-.02])box(g,m,0,y,s*D/2,W,.036,.014),box(g,m,s*W/2,y,0,.014,.036,D);box(g,m,0,.18,s*D/2,W,.075,.01);for(const k of[-1,-.34,.34,1])box(g,m,k*(W/2-.012),H/2,s*D/2,.024,H,.02);for(const k of[-1,1])box(g,m,s*W/2,H/2,k*(D/2-.012),.02,H,.024);const q=group(g,0,.18,s*(D/2+.0062));if(s<0)q.rotation.y=Math.PI;sheet(q,L.beer,0,0,0,.2,.07)}
@@ -39,7 +40,7 @@ const blade=(g,m,x,y,z,a,len,w,bend,fold=.25,n=5)=>mesh(g,surf((u,v)=>{const s=(
 // 0 snake plant, 1 broad leaves, 2 spring onions, 3 flowering shrub
 export const plantProto=kind=>proto(g=>{
   const r=random(31+kind*7)
-  if(kind%2===0){for(const s of[-1,1]){slab(g,FOAM,0,.12,s*.145,.56,.24,.03,.008);slab(g,FOAM,s*.265,.12,0,.03,.24,.27,.008)}slab(g,FOAM,0,.015,0,.54,.03,.3,.008);box(g,soil,0,.2,0,.5,.02,.26)}
+  if(kind%2===0){for(const p of part('street-foam',{0:FOAM}))put(g,p);box(g,soil,0,.2,0,.5,.02,.26)}
   else{const m=kind===1?terra:POT;mesh(g,lathe([[0,0],[.12,0],[.165,.24],[.18,.245],[.18,.285],[.165,.285],[.16,.25],[0,.245]],22),m);mesh(g,lathe([[0,0],[.17,0],[.185,.03],[.175,.03],[.16,.012],[0,.012]],20),m)}
   if(kind===0)for(let i=0;i<22;i++){const x=(r()-.5)*.4,z=(r()-.5)*.18;blade(g,i%3?leafB:leafA,x,.2,z,r()*TAU,.32+r()*.32,.03,.12+r()*.15,.5);}
   if(kind===1)for(let i=0;i<20;i++){const a=i*2.4,l=.2+.3*(i/20),X=Math.cos(a)*(.05+.13*r()),Z=Math.sin(a)*(.05+.13*r()),y=.3+.4*(1-i/22);rod(g,leafC,0,.24,0,X,y,Z,.004,4);blade(g,i%2?leafA:leafB,X,y,Z,a,.2+.1*r(),.075,.95,.2,6)}
@@ -66,6 +67,7 @@ export function broom(g,x,y,z,lean,ry,kind=0){
   if(kind){for(let i=0;i<46;i++){const a=i*2.4,k=.09*Math.sqrt(i/46);rod(q,i%2?bamboo:wood,Math.cos(a)*.018,.36,Math.sin(a)*.018,Math.cos(a)*k*1.5,0,Math.sin(a)*k*.6,.0026,3)}rod(q,dark,0,.27,0,0,.31,0,.026,10)}
   else{slab(q,paint(0x2f7fae,.45),0,.21,0,.3,.05,.045,.012);for(let i=0;i<40;i++)rod(q,paint(0xc9c4b0,.8),-.14+(i%20)*.0147,.19,i<20?-.01:.01,-.155+(i%20)*.0163,0,i<20?-.022:.022,.0024,3)}
 }
+const fruitSkin=paint(0xd9761b,.45),ORANGE=[pick('street-fruit',0,fruitSkin,0xe08a24,0x5c6b2a)],APPLE=[pick('street-fruit',1,paint(0x9c1a18,.35),0xc4502f,0xb59a3c),pick('street-fruit',12,wood)]
 export function altar(root,ctx,x,z,ry){
   const l=ctx.later,g=group(root,x,.15,z,ry),m=l?paint(0x6d4a38,.95):red,r=random(8);ctx.block(x,z,.7,1.35);if(l)g.rotation.z=.09
   slab(g,l?paint(0x71543f,.95):paint(0x7a2016,.4),0,.74,0,1.25,.035,.62,.008);for(const a of[-1,1])for(const b of[-1,1])box(g,m,a*.57,.37,b*.26,.045,.74,.045);if(l){mesh(g,lathe([[0,0],[.07,0],[.1,.05],[.11,.1],[.1,.12],[.085,.1],[0,.08]],20),rust,0,.757,.1);return}
@@ -75,8 +77,8 @@ export function altar(root,ctx,x,z,ry){
   mesh(g,lathe([[0,.02],[.05,.02],[.085,.05],[.095,.09],[.082,.12],[.09,.128],[.078,.128],[.07,.11],[0,.105]],24),gold,0,y,.12);for(let i=0;i<3;i++){const a=i*2.1;rod(g,gold,.05*Math.cos(a),y,.12+.05*Math.sin(a),.05*Math.cos(a),y+.03,.12+.05*Math.sin(a),.012,8)}
   const ember=paint(0xff5a1c,.5,0,{glow:7});for(let i=0;i<11;i++){const X=(r()-.5)*.08,Z=.12+(r()-.5)*.08,h=.2+r()*.07,a=X*1.25,b=.12+(Z-.12)*1.25;rod(g,red,X,y+.1,Z,a,y+h,b,.0018,4);rod(g,ember,a,y+h,b,a,y+h+.005,b,.0026,5)}
   for(const s of[-1,1]){mesh(g,lathe([[0,0],[.045,0],[.02,.02],[.016,.07],[.032,.08],[0,.082]],16),gold,s*.2,y,.12);rod(g,red,s*.2,y+.08,.12,s*.2,y+.2,.12,.014,12);ball(g,paint(0xffb347,.5,0,{glow:9}),s*.2,y+.225,.12,.007,.02,.007)
-    const fruit=paint(s<0?0xd9761b:0xa9211c,.45);mesh(g,lathe([[0,0],[.05,0],[.03,.02],[.03,.035],[.11,.05],[.11,.056],[0,.05]],22),white,s*.42,y,.1);for(const[n,k]of[[4,0],[1,1]])for(let i=0;i<n;i++){const a=i/n*TAU+.4;ball(g,fruit,s*.42+(k?0:.048*Math.cos(a)),y+.092+k*.062,.1+(k?0:.048*Math.sin(a)),.044,.041,.044)}
-    mesh(g,lathe([[0,0],[.035,0],[.045,.06],[.028,.12],[.04,.16],[.036,.16],[0,.13]],16),paint(0x2c5f8f,.25),s*.55,y,-.18);for(let i=0;i<9;i++){const a=i*2.4;rod(g,LEAVES[0],s*.55,y+.14,-.18,s*.55+.07*Math.cos(a),y+.27+.05*r(),-.18+.07*Math.sin(a),.002,3);mesh(g,new T.IcosahedronGeometry(.022,1),i%2?bloomB:white,s*.55+.07*Math.cos(a),y+.29,-.18+.07*Math.sin(a))}}
+    mesh(g,lathe([[0,0],[.05,0],[.03,.02],[.03,.035],[.11,.05],[.11,.056],[0,.05]],22),white,s*.42,y,.1);for(const[n,k]of[[4,0],[1,1]])for(let i=0;i<n;i++){const a=i/n*TAU+.4;for(const f of s<0?ORANGE:APPLE)put(g,f,s*.42+(k?0:.048*Math.cos(a)),y+.051+k*.062,.1+(k?0:.048*Math.sin(a)),k?0:.18*Math.sin(a),i*2.1,k?0:-.18*Math.cos(a))}
+    mesh(g,lathe([[0,0],[.035,0],[.045,.06],[.028,.12],[.04,.16],[.036,.16],[0,.13]],16),paint(0x2c5f8f,.25),s*.55,y,-.18);for(let i=0;i<9;i++){const a=i*2.4;rod(g,LEAVES[0],s*.55,y+.14,-.18,s*.55+.07*Math.cos(a),y+.27+.05*r(),-.18+.07*Math.sin(a),.002,3);put(g,pick('street-table',8,i%2?bloomB:white,i%2?0xf2cf55:0xf4efe0),s*.55+.075*Math.cos(a),y+.285+.016*(i%3),-.18+.075*Math.sin(a),.6*Math.sin(a),i,-.6*Math.cos(a),1.15)}}
   L.snack??=[['米香','#d8492d'],['仙貝','#e2b23a'],['花生糖','#2f7f57']].map(([t,k])=>label(128,160,(c,w,h)=>{c.fillStyle=k;c.fillRect(0,0,w,h);c.fillStyle='#fff3d4';c.beginPath();c.ellipse(w/2,74,52,46,0,0,7);c.fill();drawText(c,t,w/2,76,t.length>2?30:40,'#7b1d14',{weight:900})}))
   for(let i=0;i<6;i++){const q=group(g,-.36+i*.145,y+.085,-.12,(r()-.5)*.3);q.rotation.x=-.12;slab(q,paint([0xd8492d,0xe2b23a,0x2f7f57][i%3],.3),0,0,0,.125,.165,.045,.018);sheet(q,L.snack[i%3],0,0,.0235,.1,.13)}for(let i=0;i<3;i++)mesh(g,lathe([[0,0],[.014,0],[.02,.03],[.018,.03],[.012,.006],[0,.006]],12),white,-.06+i*.06,y,.25);for(let i=0;i<3;i++)mesh(g,bottle,paint([0x1f6b3a,0x8c5a1c,0x1f6b3a][i],.12),.3+i*.07,y,-.24)
   // Brazier for paper money beside the table.

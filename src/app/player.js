@@ -2,7 +2,6 @@
 import {bounds,start as streetStart,street} from '../kit.js'
 import {place} from '../place.js'
 import {createPad} from './gamepad.js'
-import {createBody} from './body.js'
 
 export const gait={radius:.25,eye:1.62,crouchEye:.98,walk:1.8,run:4,crouch:.48,wadeRoad:.6,wadeArcade:.8}
 const {hypot,sin,cos,PI,abs,min,max,exp,floor,ceil}=Math
@@ -84,8 +83,7 @@ export function createMover(getObstacles,area=bounds){
       if(!resolve()){m.x=x;m.z=z;break}
       m.moved+=hypot(m.x-x,m.z-z)
     }
-    // Do not keep pushing speed into a wall. What it took is felt (body.js).
-    m.lostX=m.vx-(m.x-x0)/dt;m.lostZ=m.vz-(m.z-z0)/dt
+    // Do not keep pushing speed into a wall.
     m.vx=(m.x-x0)/dt;m.vz=(m.z-z0)/dt
     m.speed=hypot(m.vx,m.vz)
     m.floor=damp(m.floor,street.curb*ramp(abs(m.x),street.road-.12,street.road+.06),16,dt)
@@ -106,28 +104,36 @@ export function createPlayer(opts){
   let crouchHeld=false,crouchOn=false,crouch=0
   let zoomWheel=1,zoomHeld=false,zoom=1,pinch=null
   let dip=0,dipRate=0,lastFloor=0
-  const body=createBody()
-  let phase=0,offX=0,offZ=0,idle=still?0:1,clock=0
+  let phase=0,weight=0,offX=0,offZ=0,idle=still?0:1,clock=0
   let look=null,stick=null,stickX=0,stickY=0,stickRun=false
   let press=null,direct=true
+  // Where the browser refuses to hold the mouse, the view follows the bare pointer, and goes on turning while it rests at a side.
+  let follow=false,seenX=null,seenY=0,edge=0,held=false
   const pad=createPad(k=>{
     if(!active())return
     if(k==='input'){if(!player.started)begin();ui.input?.('pad',pad);return}
     if(ui.pad?.(k))return                     // photo mode has its own meaning for the buttons
     if(k==='use')opts.use?.();else if(k==='crouch')toggleCrouch()
   })
-  const player={x:spawn.x,z:spawn.z,speed:0,started:false,mover,update,restart,begin,face:a=>{aim=yaw=a},toggleCrouch,release,pad}
+  const player={x:spawn.x,z:spawn.z,speed:0,started:false,mover,update,restart,begin,face:a=>{aim=yaw=a},toggleCrouch,release,pad,resume(){if(player.started)hold()}}
 
   function begin(){
     audio.start()
     if(player.started)return
-    player.started=true;aim=yaw;tilt=pitch
+    player.started=true;aim=yaw;tilt=pitch;hold()
     ui.started?.()
   }
-  function release(){keys.clear();look=stick=pinch=null;stickX=stickY=0;stickRun=false;crouchHeld=zoomHeld=false;ui.stick?.(null)}
+  // Asked for with every click and with the first key. Until it is granted the pointer is followed as it is.
+  function hold(){
+    if(locked()||matchMedia('(pointer:coarse)').matches)return
+    follow=true
+    try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}
+  }
+  function loose(){seenX=null;edge=0}
+  function release(){loose();keys.clear();look=stick=pinch=null;stickX=stickY=0;stickRun=false;crouchHeld=zoomHeld=false;ui.stick?.(null)}
   function restart(){
     mover.place(start.x,start.z,start.y);aim=yaw=start.yaw;tilt=pitch=start.pitch
-    offX=offZ=phase=0;body.reset();zoomWheel=1;if(crouchOn)toggleCrouch()
+    offX=offZ=phase=weight=0;zoomWheel=1;if(crouchOn)toggleCrouch()
     ui.cut?.()
   }
   function toggleCrouch(){crouchOn=!crouchOn;ui.crouched?.(crouchOn)}
@@ -151,14 +157,20 @@ export function createPlayer(opts){
     }else{
       if(e.button===2)zoomHeld=true
       if(e.button!==0||locked())return
-      look={id:e.pointerId,x:e.clientX,y:e.clientY}
-      // Embedded views may refuse the lock; dragging then keeps working.
-      try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}
+      hold();return
     }
     try{canvas.setPointerCapture(e.pointerId)}catch{}
   })
   canvas.addEventListener('pointermove',e=>{
     if(locked()){if(e.pointerType!=='touch'){direct=true;turn(e.movementX,e.movementY)}return}
+    if(e.pointerType==='mouse'){
+      if(!follow||!player.started)return
+      if(seenX!==null){direct=true;turn(e.clientX-seenX,e.clientY-seenY,.0032)}
+      seenX=e.clientX;seenY=e.clientY
+      const w=canvas.clientWidth||innerWidth,band=min(150,w*.14),x=e.clientX
+      edge=x<band?-(1-x/band):x>w-band?1-(w-x)/band:0
+      return
+    }
     if(stick?.id===e.pointerId){
       const dx=e.clientX-stick.x,dy=e.clientY-stick.y,d=hypot(dx,dy),R=48,t=clamp((d-5)/(R-5),0,1)**1.25
       stickX=d?dx/d*t:0;stickY=d?-dy/d*t:0;stickRun=d>R*1.45
@@ -171,6 +183,7 @@ export function createPlayer(opts){
       direct=!look.touch;turn(e.clientX-look.x,e.clientY-look.y,look.touch?.0042:.0032);look.x=e.clientX;look.y=e.clientY
     }
   })
+  canvas.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')loose()})
   const end=e=>{
     if(e.type==='pointerup'&&press?.id===e.pointerId&&e.timeStamp-press.t<260&&hypot(e.clientX-press.x,e.clientY-press.y)<7&&stick?.id!==e.pointerId)opts.use?.()
     if(press?.id===e.pointerId)press=null
@@ -190,10 +203,12 @@ export function createPlayer(opts){
     e.preventDefault();if(!active())return
     zoomWheel=clamp(zoomWheel*exp(-clamp(e.deltaY*(e.deltaMode?30:1),-200,200)*.0014),1,3)
   },{passive:false})
-  document.addEventListener('pointerlockchange',()=>{look=null;if(!locked())zoomHeld=false;ui.locked?.(locked())})
+  document.addEventListener('pointerlockchange',()=>{look=null;loose();if(!locked()){zoomHeld=false;if(held)follow=false}held=locked() // a refused lock reports a change too
+    ui.locked?.(locked())})
 
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||!active()||e.target.closest?.('select,input,textarea'))return
+    if(e.code==='Escape'){follow=false;loose();return}         // lets go of the view, so that the buttons can be reached; a click takes it up again
     if(e.code==='KeyR'&&!e.repeat){begin();restart();return}
     if(e.code==='KeyE'&&!e.repeat){if(player.started)opts.use?.();else begin();return}
     if(!moveKeys[e.code])return
@@ -215,6 +230,7 @@ export function createPlayer(opts){
     let side=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stickX+pad.x,ahead=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stickY+pad.y
     const len=hypot(side,ahead);if(len>1){side/=len;ahead/=len}
     if(pad.lookX||pad.lookY){direct=false;aim-=pad.lookX*2.7*dt/zoom;tilt=nod(tilt,-pad.lookY*1.8*dt/zoom)}
+    if(edge&&follow&&!locked())aim-=clamp(edge,-1,1)*abs(edge)*2.2*dt/zoom
     // The mouse moves the view at once; only fingers and sticks are smoothed a little.
     if(direct){yaw=aim;pitch=tilt}else{yaw=damp(yaw,aim,45,dt);pitch=damp(pitch,tilt,45,dt)}
     crouch=damp(crouch,crouchHeld||crouchOn?1:0,9,dt)
@@ -233,7 +249,8 @@ export function createPlayer(opts){
     }
     // Knees give a little when stepping down from the kerb.
     dipRate+=(min(0,mover.floor-lastFloor)*(quiet||opts.climber?0:4.5))-dt*(dip*130+dipRate*15);dip+=dipRate*dt;lastFloor=mover.floor;if(abs(dip)>.06)dip=.06*Math.sign(dip)
-    const feel=body.update(dt,mover,opts.knock?.(),yaw,phase,fast,mover.speed/gait.walk,quiet?0:actions.shake??1);if(feel.jolt>.12)opts.jolted?.(feel.jolt)
+    weight=damp(weight,quiet?0:min(1,mover.speed/gait.walk),8,dt)
+    const amp=weight*(.016+.016*fast),bob=-amp*cos(2*PI*(phase-.1)),sway=weight*.009*sin(PI*phase)
     // Ease the view after a rescue instead of jumping.
     offX=damp(offX+mover.jumpX,0,quiet?60:5,dt);offZ=damp(offZ+mover.jumpZ,0,quiet?60:5,dt);mover.jumpX=mover.jumpZ=0
     // Slow drift behind the title until the first click.
@@ -246,8 +263,8 @@ export function createPlayer(opts){
     }
     zoom=damp(zoom,max(zoomWheel,zoomHeld?2.1:1,1+1.1*pad.zoom),9,dt)
     if(abs(zoom-camera.zoom)>.0005){camera.zoom=zoom;camera.updateProjectionMatrix()}
-    camera.position.set(mover.x+offX+feel.r*c-feel.f*s+ix,mover.floor+gait.eye+(gait.crouchEye-gait.eye)*crouch+feel.u+dip+iy,mover.z+offZ-feel.r*s-feel.f*c+iz)
-    camera.rotation.set(pitch+feel.pitch,yaw,feel.roll,'YXZ')
+    camera.position.set(mover.x+offX+sway*c+ix,mover.floor+gait.eye+(gait.crouchEye-gait.eye)*crouch+bob+dip+iy,mover.z+offZ-sway*s+iz)
+    camera.rotation.set(pitch,yaw,sway*-.12,'YXZ')
     if(mover.moved)ui.walked?.(mover.moved)
   }
 

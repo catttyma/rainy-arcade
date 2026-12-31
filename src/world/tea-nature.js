@@ -10,6 +10,7 @@ import {feet,frond,garden,lerp,materials,place,tau,trailLength} from './tea-natu
 import {life} from './tea-nature-life.js'
 import {fernStem,spray,trunk} from './plants-wood.js'
 import {hill} from './tea-vista-land.js'
+import {put as glazed} from './tea-carved.js'
 
 const {height,bands}=await import('./tea-terrain-hill.js')
 const inside=(a,x,z,m=0)=>x>a.x0-m&&x<a.x1+m&&z>a.z0-m&&z<a.z1+m
@@ -161,9 +162,9 @@ function overhang({entries,later,mats},f){
 
 // --- 2026: pots along the lane and at the door ----------------------------------------------------------------------------
 function pots({ctx,g,put,tone,r,R}){
-  const clay=[0x7a4630,0x5d5a52,0x8a7f6a,0x39454a].map(c=>paint(c,.62,0,{finish:'plaster'})),soil=paint(0x15100b,.95)
+  const clay=[0x7a4630,0x5d5a52,0x8a7f6a,0x39454a].map(c=>paint(c,.62,0,{finish:'plaster'})),soil=paint(0x15100b,.95),trim=[0x8d5840,0x75736a,0x9c927c,0x55646d].map(c=>paint(c,.5))
   const pot=(x,y,z,s,kind,v=0,k=1)=>{
-    const m=clay[r()*4|0],h=.30*s;mesh(ctx.root,new T.CylinderGeometry(.165*s,.12*s,h,14),m,x,y+h/2,z);mesh(ctx.root,new T.TorusGeometry(.165*s,.016*s,6,16),m,x,y+h,z,Math.PI/2);mesh(ctx.root,new T.CylinderGeometry(.15*s,.15*s,.02,12),soil,x,y+h-.02,z)
+    const m=clay[r()*4|0],h=.30*s;glazed(ctx.root,'planter'+(s>.95?1:0),{0:m,1:trim[clay.indexOf(m)],2:soil},x,y,z,{ry:x*7+z*3,s})
     put(kind,v,x,z,k,{y:y+h-.02,dip:0});ctx.obstacles.push([x-.16*s,z-.16*s,x+.16*s,z+.16*s,y,y+.9])}
   const y=area.lane.y
   for(const [x,z,s,k,v,q] of[[-8.3,15.36,1.15,'taro',1,.72],[-7.75,15.3,.8,'fern',0,.6],[-7.25,15.42,1,'ginger',0,.66],[-2.55,15.3,.9,'fern',1,.7],[-2.1,15.28,.7,'grass',1,.6],[2.25,15.34,1.1,'ginger',1,.7],[2.72,15.28,.75,'fern',1,.55],[6.5,15.3,1,'taro',0,.7],[7.0,15.27,.75,'grass',2,.55],[7.5,15.34,.95,'fern',0,.75],[8.4,21.25,1.1,'taro',2,.75],[-5.9,21.25,.9,'fern',0,.7],[-6.4,21.2,1.1,'shrub',0,.8],[3.4,21.24,.8,'grass',1,.6]])pot(x,y,z,s,k,v,q)

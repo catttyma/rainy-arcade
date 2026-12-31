@@ -1,13 +1,16 @@
-// Natural ground of the harbour: cliffs, reef pavement with its pools, boulders, mushroom rocks, tetrapods.
+// Natural ground of the harbour: reef pavement with its pools, and where the carved cliffs, boulders, mushroom rocks and tetrapods stand.
 // `land(x,z)` is the height of whatever is not built. One node material, `coast`, draws all of it.
 import * as T from 'three/webgpu'
-import {abs,cameraViewMatrix,clamp,float,max,mix,normalView,normalWorldGeometry,positionWorld,select,smoothstep,texture,vec2,vec3} from 'three/tsl'
+import {abs,attribute,cameraViewMatrix,clamp,cross,dFdx,dFdy,float,max,mix,normalView,normalWorldGeometry,positionWorld,select,smoothstep,texture,vec2,vec3} from 'three/tsl'
 import {noiseA,noiseB,openSky} from '../engine/shared.js'
 import {pools} from './harbor-plan.js'
 import {bed} from './harbor-sea-form.js'
-import {bedrock,crag,hash,lattice,noise,smooth,upright} from './tea-terrain-stone.js'
+import {crag,hash,lattice,noise,smooth} from './tea-terrain-stone.js'
+import {loadCarved} from './carve-load.js'
+// Carved in Blender (tools/blender/harbor-*.py). The cliffs stand in their true place; boulders, mushroom rocks and blocks are turned and scaled.
+const lumps=[0,1,2,3,4].map(i=>'harbor-boulder'+i),C=await loadCarved(['harbor-cliff','harbor-head','harbor-ledge','harbor-bank','harbor-stair-left','harbor-stair-right','harbor-mushroom0','harbor-mushroom1','harbor-nook','harbor-tetra0','harbor-tetra1',...lumps,...lumps.map(n=>n+'s')])
 
-const mixn=(a,b,k)=>a+(b-a)*k,{max:mx,min:mn,hypot,abs:ab}=Math
+const mixn=(a,b,k)=>a+(b-a)*k,{max:mx,min:mn,hypot}=Math
 // --- heights ---
 const rise=(x,z)=>smooth(-19,-46,x)*8.5+noise(x*.13,z*.13,6)*1.5*smooth(-17,-27,x)
 // Plateaus [x0,z0,x1,z1,top,slope of their sides,share of the hill's rise]. Sides that a wall or cliff of their own covers stand back from it.
@@ -22,7 +25,7 @@ function joints(x,z){ // [distance to the nearest joint, cell noise]
 export function reefY(x,z){
   const out=mx(0,x-13,z-7,1-x),up=mx(0,-4-z),[e,h]=joints(x+noise(x*.6,z*.6,8)*.25,z+noise(x*.6,z*.6,9)*.25),k=pool(x,z)
   const free=smooth(.1,1.2,mx(out,up)),y=.405+(h-.5)*(.05+free*.5)-out*.2-mx(0,out-3)*.16+up*.05+noise(x*.5,z*.5,11)*.03+noise(x*2.3,z*2.3,12)*.014
-  return mixn(y-(1-smooth(.015,.13,e))*(.13+free*.16),-.06+noise(x*1.3,z*1.3,13)*.05,k)
+  return mixn(y-(1-smooth(.015,.13+free*.2,e))*(.13+free*.16),-.06+noise(x*1.3,z*1.3,13)*.05,k)
 }
 export function land(x,z){
   const w=noise(x*.45,z*.45,3)*.35+noise(x*.15,z*.15,4)*.5;let h=-9
@@ -37,8 +40,12 @@ export function land(x,z){
 // --- surface ---
 export function coast(later){
   const m=new T.MeshStandardNodeMaterial({metalness:0}),p=positionWorld,g=normalWorldGeometry,up=g.y,flat=smoothstep(.62,.84,up).toVar()
-  const side=vec2(select(abs(g.x).greaterThan(abs(g.z)),p.z,p.x),p.y),q=mix(side,p.xz,smoothstep(.55,.7,abs(up))).toVar()
-  const a=texture(noiseA,q.mul(.057)).toVar(),b=texture(noiseA,vec2(q.x.mul(.8).sub(q.y.mul(.6)),q.x.mul(.6).add(q.y.mul(.8))).mul(.33)).toVar(),n=texture(noiseB,q.mul(.9)).toVar(),f=texture(noiseB,q.mul(3.1)).toVar()
+  // Drawn from above or from one side, whichever a face looks to more; a mixture of the two would smear on worn ledges. The slopes of the
+  // coordinates are taken before the choice, so that no wrong (blurred) level of the textures shows along the seam.
+  // The true face counts, not the rounded normal.
+  const px=dFdx(p).toVar(),py=dFdy(p).toVar(),face=abs(cross(px,py)).toVar(),lies=face.y.greaterThan(max(face.x,face.z).mul(.8)),east=face.x.greaterThan(face.z),lay=v=>select(lies,v.xz,vec2(select(east,v.z,v.x),v.y)).toVar(),q=lay(p),qx=lay(px),qy=lay(py)
+  const turn=v=>vec2(v.x.mul(.8).sub(v.y.mul(.6)),v.x.mul(.6).add(v.y.mul(.8))),tex=(t,k,w=v=>v)=>texture(t,w(q).mul(k)).grad(w(qx).mul(k),w(qy).mul(k)).toVar()
+  const a=tex(noiseA,.057),b=tex(noiseA,.33,turn),n=tex(noiseB,.9),f=tex(noiseB,3.1)
   // Beds of sandstone, tilted a little, with rusty seams.
   const s=p.y.add(p.x.mul(.07)).add(p.z.mul(.045)).add(a.b.mul(.5)),bedd=texture(noiseA,vec2(s.mul(.31),p.x.add(p.z).mul(.012))).toVar()
   let c=mix(vec3(.185,.16,.125),vec3(.325,.27,.19),bedd.r.mul(.75).add(b.b.mul(.35)))
@@ -61,70 +68,77 @@ export function coast(later){
     c=mix(c,vec3(.33,.31,.27),smoothstep(.62,.7,f.a.mul(.5).add(b.b.mul(.5))).mul(smoothstep(.05,.3,t)).mul(smoothstep(.95,.5,t)).mul(.45))
     const wet=max(spray.mul(.85),openSky('now',p.add(vec3(0,.2,0))).mul(flat).mul(.6)).mul(grass.oneMinus().mul(.8).add(.2));rough=mix(rough,mix(float(.5),float(.27),smoothstep(.45,.62,a.r.add(b.b.sub(.5).mul(.4)))),wet);c=c.mul(1.25)
   }
-  m.colorNode=clamp(c,0,1);m.roughnessNode=rough
+  m.colorNode=clamp(c,0,1).mul(attribute('shade','float'));m.roughnessNode=rough // shade: hollows of the carved rocks, 1 elsewhere
   // The slope lies in the plane of the texture: level ground x,z; walls their run and y.
-  const wall=vec3(select(abs(g.x).greaterThan(abs(g.z)),0,slope.x),slope.y,select(abs(g.x).greaterThan(abs(g.z)),slope.x,0)),tilt=mix(wall,vec3(slope.x,0,slope.y),smoothstep(.55,.7,abs(up)))
+  const wall=vec3(select(east,0,slope.x),slope.y,select(east,slope.x,0)),tilt=select(lies,vec3(slope.x,0,slope.y),wall)
   m.normalNode=normalView.sub(cameraViewMatrix.mul(tilt.toVec4(0)).xyz).normalize();return m
 }
 
 // --- meshes ---
 export function heights(B,m){ // tops and backs of the rocks; sand and the hill west of x -20 are drawn by harbor-living
   const s=.48,x0=-20.6,x1=22,z0=-33,z1=30,nx=Math.round((x1-x0)/s),nz=Math.round((z1-z0)/s)
-  lattice(B,nx,nz,(i,j)=>{const x=x0+i*s,z=z1-j*s;return[x,land(x,z),z]},()=>m,{keep:(x,y,z)=>!(x>-.9&&x<16.8&&z>-8.8&&z<8.6)&&!(x>-15.6&&x<-1.8&&z>-8.6&&z<22)&&!(x>-1.5&&x<13&&z>12.6&&z<14.4)&&y>bed(x,z)-.2})
+  lattice(B,nx,nz,(i,j)=>{const x=x0+i*s,z=z1-j*s;return[x,land(x,z),z]},()=>m,{keep:(x,y,z)=>!(x>-.9&&x<16.8&&z>-8.8&&z<8.6)&&!(x>-15.6&&x<-1.8&&z>-8.6&&z<22)&&!(x>-1.5&&x<13&&z>12.6&&z<14.4)&&!(x>3.6&&x<16.8&&z>-10.4&&z<-8.7)&&!(x>-.9&&x<=3.6&&z>-9.3&&z<-8.7)&&!(x>13&&x<16.8&&z>-25&&z<-10.3&&y>.4)&&y>bed(x,z)-.2})
 }
 export function reef(B,m){
   const x0=-1,x1=17,z0=-9,z1=8.8,s=.125,nx=Math.round((x1-x0)/s),nz=Math.round((z1-z0)/s)
   for(let k=0;k<2;k++){const a=k?z0+(z1-z0)/2:z0,n=nz>>1;lattice(B,nx,n,(i,j)=>{const x=x0+i*s,z=a+(z1-z0)/2*(1-j/n);return[x,reefY(x,z)-(mn(x1-x,z1-z)<.3?.06:0),z]},()=>m,{keep:(x,y,z)=>x>-.9||z<7})}
 }
-// Weathered block: a lump with a few broken planes, edges rounded by the sea.
-function boulder(B,[m],x,y,z,r,seed,sy=.7){
-  const big=r>.4,n=big?22:14,k=big?13:9,h=hash(seed,3)*6.28,cuts=Array.from({length:7},(_,i)=>{const a=i*2.4+h,c=(hash(seed,i,7)-.45)*1.3,l=hypot(1,c);return[Math.cos(a)/l,c/l,Math.sin(a)/l,.6+hash(seed,i,8)*.3]})
-  lattice(B,n,k,(i,j)=>{const a=-(i%n)/n*Math.PI*2+h,e=j/k*Math.PI,s=mx(.012,Math.sin(e)),c=-Math.cos(e),X=Math.cos(a)*s,Z=Math.sin(a)*s;let q=0;for(const p of cuts){const d=mx(0,X*p[0]+c*p[1]+Z*p[2])/p[3];q+=d**10}q=mn(1.15,q**-.1);q*=r*(1+noise(X*2.3+seed,c*2.3+Z*1.7,seed)*.09+noise(X*6+seed,c*6+Z*5,seed)*.03);return[x+X*q,y+c*q*sy,z+Z*q]},()=>m)
-}
-// Faces of jointed rock in front of the plateaus: [x0,z0,x1,z1,foot,top,seed]; seen from the front x0,z0 is on the left.
-const faces=[[-8.7,-4.02,-4.95,-4.02,3.6,6.34,3,.18],[-3.1,-4.02,1.05,-4.02,3.2,6.32,4,.2],[1.02,-3.98,1.02,-9.3,-.4,6.36,5],[.7,-8.8,4.3,-8.8,-.3,6.38,6,.55],[-15.02,3.3,-15.02,-4.1,3.7,6.22,7,.1],[-1.02,-.7,-1.02,-4.1,-.4,3.94,8],[-2.03,3.25,-2.03,-.9,-.4,3.94,9],[-1,8.1,-1,3.1,-.4,3.86,10],[-2.1,-.78,-.95,-.78,-.4,3.92,11]]
-export function cliffs(B,m){
-  for(const [x0,z0,x1,z1,y0,y1,seed,free] of faces){
-    const F=upright(x0,z0,x1,z1,y0,0),L=F.L,H=y1-y0
-    bedrock(B,F,L,H,{seed,size:free>.3?1.7:free?.85:1.3,flat:free?.42:.5,out:free>.3?.7:free?free*2.2:.26,max:free||.1,soft:free?2.2:1.6,dip:.09,parts:free?1:2,top:a=>H+noise(a*1.1,seed,21)*.07,at:(a,b)=>-.1-smooth(.75,1,b/H)*.12+noise(a*.7,b*.9,seed)*.1,mat:()=>m})
-    B.quad(m,F.P(0,-.2,-.3),F.P(L,-.2,-.3),F.P(L,H-.05,-.3),F.P(0,H-.05,-.3))
-    B.quad(m,F.P(0,H-.03,-.05),F.P(L,H-.03,-.05),F.P(L,H-.02,-.9),F.P(0,H-.02,-.9))
+// Collects carved rocks, each with its own matrix, into one mesh for the surface material.
+export class Carvings{
+  constructor(){this.list=[];this.n=this.k=0}
+  put(name,m=null){const g=C[name];this.list.push([g,m]);this.n+=g.attributes.position.count;this.k+=g.index.count}
+  geometry(){
+    const p=new Float32Array(this.n*3),q=new Float32Array(this.n*3),s=new Float32Array(this.n),x=new Uint32Array(this.k),N=new T.Matrix3();let o=0,w=0
+    for(const [g,m] of this.list){
+      const P=g.attributes.position.array,Q=g.attributes.normal.array,n=g.attributes.position.count;s.set(g.attributes.shade.array,o)
+      if(!m){p.set(P,o*3);q.set(Q,o*3)}else{const e=m.elements,h=N.getNormalMatrix(m).elements
+        for(let i=0;i<n*3;i+=3){const a=P[i],b=P[i+1],c=P[i+2],u=Q[i],v=Q[i+1],t=Q[i+2],k=o*3+i,X=h[0]*u+h[3]*v+h[6]*t,Y=h[1]*u+h[4]*v+h[7]*t,Z=h[2]*u+h[5]*v+h[8]*t,l=Math.hypot(X,Y,Z)||1;p[k]=e[0]*a+e[4]*b+e[8]*c+e[12];p[k+1]=e[1]*a+e[5]*b+e[9]*c+e[13];p[k+2]=e[2]*a+e[6]*b+e[10]*c+e[14];q[k]=X/l;q[k+1]=Y/l;q[k+2]=Z/l}}
+      const I=g.index.array;for(let i=0;i<I.length;i++)x[w++]=I[i]+o;o+=n
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(q,3));g.setAttribute('shade',new T.BufferAttribute(s,1));g.setIndex(new T.BufferAttribute(x,1));return g
   }
-  // The headland east of the tower: broken steps down to the gully, open to the sea.
-  const F=upright(3.9,-9.3,14.2,-9.3,-.4,.1);bedrock(B,F,F.L,5.5,{seed:15,size:1.7,flat:.42,out:.6,max:.45,soft:1.6,dip:.07,parts:2,top:a=>5.45-smooth(7,10.3,a)*1.6+noise(a*.6,2,22)*.35,at:(a,b)=>-b*.16+noise(a*.5,b*.5,16)*.4,mat:()=>m})
-  const E=upright(14,-9.1,14,-26,-.6,.16);bedrock(B,E,E.L,5.2,{seed:16,size:2,flat:.42,out:.7,max:.5,soft:1.6,dip:.05,parts:2,top:a=>4.3+noise(a*.4,2,23)*.7,at:(a,b)=>-b*.15+noise(a*.4,b*.5,17)*.45,mat:()=>m})
 }
-export function boulders(B,m){
+const E=new T.Euler(),Q=new T.Quaternion(),V=new T.Vector3(),S=new T.Vector3(),at=(x,y,z,s,yaw=0,rx=0,rz=0,sy=s,sz=s)=>new T.Matrix4().compose(V.set(x,y,z),Q.setFromEuler(E.set(rx,yaw,rz,'YXZ')),S.set(s,sy,sz))
+export function cliffs(K){for(const n of ['cliff','head','ledge','bank'])K.put('harbor-'+n)}
+// The faces beside the stair to the lighthouse, in a mesh of their own (one stands close to them, and from elsewhere they are not drawn),
+// and what has dropped off them: stones against the foot, clear of the way.
+export function stair(K){
+  K.put('harbor-stair-left');K.put('harbor-stair-right')
+  for(const [x,z,r,i] of [[-9.1,-3.86,.15,1],[-8.72,-3.80,.09,2],[-7.5,-3.88,.17,3],[-7.2,-3.78,.08,4],[-6.92,-3.85,.12,5],[-5.55,-3.88,.14,6],[-5.28,-3.80,.07,7],[-2.86,-3.84,.10,8],[-2.52,-3.88,.16,9],[-2.22,-3.8,.08,10]])boulder(K,x,3.985+r*.42,z,r*1.35,740+i,.68,false)
+}
+// A fallen block: one of five, turned, tipped, some of them upside down. Those one walks beside keep all their triangles.
+function boulder(K,x,y,z,r,seed,sy=.7,near=r>.62){
+  const v=hash(seed,1,31)*5|0,over=hash(seed,2,31)<.4?Math.PI:0,s=r*1.04
+  K.put(lumps[v]+(near?'':'s'),at(x,y,z,s,hash(seed,3,31)*6.283,over+(hash(seed,4,31)-.5)*.5,(hash(seed,5,31)-.5)*.5,s*sy/.68))
+}
+// In two meshes, the gully and the side towards the sea, so that neither is drawn when only the other is in sight.
+const strew=(K,x,z,r,i,sy=.72,y=reefY(x,z),near)=>boulder(K,x,y+r*sy*.35,z,r,600+i,sy,near)
+const rim=(K,side)=>{for(let i=0;i<30;i++){if(i%2!==side)continue;const a=hash(i,1,84),x=i%2?13.7+hash(i,2,84)*3.4:2+a*13,z=i%2?-4+a*11:7.6+hash(i,2,84)*1.1;if(z>7&&x<2.4)continue;strew(K,x,z,.2+hash(i,3,84)**2*.6,80+i,.6)}}
+export function boulders(K){
+  rim(K,0)
   // The hollow stone that may hold a glass float (nook in harbor-things.js).
-  boulder(B,[m],7.75,.46,4.95,.44,77,.62);for(let i=0;i<7;i++){const a=i*.9;boulder(B,[m],7.75+Math.cos(a)*.2,.735,4.95+Math.sin(a)*.2,.075+hash(i,1,7)*.035,90+i,.8)}
-  const put=(x,z,r,i,sy=.72,y=reefY(x,z))=>boulder(B,[m],x,y+r*sy*.35,z,r,600+i,sy)
+  K.put('harbor-nook',at(7.75,.36,4.95,1,.6))
+  const put=(...a)=>strew(K,...a)
   // The gully is choked with fallen blocks; their first row stands where the level reef ends.
-  for(let i=0;i<13;i++)put(1.6+i*.98+hash(i,1,81)*.3,-4.75-hash(i,2,81)*.35,.52+hash(i,3,81)*.3,i)
+  for(let i=0;i<13;i++)put(1.6+i*.98+hash(i,1,81)*.3,-4.75-hash(i,2,81)*.35,.52+hash(i,3,81)*.3,i,.72,undefined,true)
   for(let i=0;i<34;i++)put(1.8+hash(i,4,82)*12.5,-5.6-hash(i,5,82)*2.9,.3+hash(i,6,82)**2*.95,20+i,.75,.35+hash(i,7,82)*.5)
-  for(let i=0;i<10;i++)put(-.75+hash(i,1,83)*1.35,-3.6+i*.98,.26+hash(i,2,83)*.32,60+i,.7,-.05)
-  for(let i=0;i<30;i++){const a=hash(i,1,84),x=i%2?13.7+hash(i,2,84)*3.4:2+a*13,z=i%2?-4+a*11:7.6+hash(i,2,84)*1.1;if(z>7&&x<2.4)continue;put(x,z,.2+hash(i,3,84)**2*.6,80+i,.6)}
+  for(let i=0;i<10;i++)put(-.75+hash(i,1,83)*1.35,-3.6+i*.98,.26+hash(i,2,83)*.32,60+i,.7,-.05,i%2===0)
 }
-// Mushroom rocks: a hard cap the weather left on a waisted neck.
-export function mushrooms(B,m){
-  for(const [x,z,h,r,s] of [[16.4,-6.2,2.9,.95,1],[20.3,1.2,2.2,.8,2],[15.8,-11.5,2.4,.75,3],[19.2,-3.6,1.5,.62,4]]){
-    const y=mx(-.9,land(x,z)-.3),lean=(hash(s,1,91)-.5)*.25,prof=[[1.5,0],[1.05,.12],[.62,.3],[.42,.5],[.46,.62],[.84,.7],[1.06,.77],[1.1,.85],[.86,.95],[.4,1.02],[.02,1.03]]
-    lattice(B,26,(prof.length-1)*3,(i,j)=>{const v=j/3,k=mn(prof.length-2,v|0),t=v-k,e=t*t*(3-2*t),q=mixn(prof[k][0],prof[k+1][0],e)*r,c=mixn(prof[k][1],prof[k+1][1],t)*h,a=-(i%26)/26*Math.PI*2,w=1+noise(Math.cos(a)*1.4+s*5,c*1.3+Math.sin(a)*1.4,s)*.24+crag(Math.cos(a)*q,c,Math.sin(a)*q,.5,s)*.07;return[x+Math.cos(a)*q*w+lean*c,y+c+noise(Math.cos(a)*2,Math.sin(a)*2,s)*.1*(c/h),z+Math.sin(a)*q*w*.88]},()=>m)
-  }
+export function shore(K){
+  mushrooms(K);rim(K,1)
 }
-// Four-legged concrete blocks heaped around the head of the pier. Legs point to the corners of a tetrahedron.
-const legs=[[0,1,0],[.943,-.333,0],[-.471,-.333,.816],[-.471,-.333,-.816]].map(v=>new T.Vector3(...v))
+// Mushroom rocks: a hard cap the weather left on a waisted neck. Two carvings, one tall, one squat.
+function mushrooms(K){
+  for(const [x,z,h,r,v,yaw] of [[16.4,-6.2,2.9,.95,0,.4],[20.3,1.2,2.2,.8,1,2.1],[15.8,-11.5,2.4,.75,0,3.3],[19.2,-3.6,1.5,.62,1,5]]){const s=r/[.95,.8][v];K.put('harbor-mushroom'+v,at(x,mx(-.9,land(x,z)-.3),z,s,yaw,0,0,h/[2.9,2.2][v]))}
+}
+// Four-legged concrete blocks heaped around the head of the pier.
 export const blocks=[];{const e=new T.Euler();let i=0
   for(const [n,z0,x0,dx,y] of [[8,8.2,15.2,0,-.35],[7,8.6,16.9,.15,-.55],[6,9.2,18.7,.2,-.8],[7,8.9,15.9,.1,.75],[5,9.9,17.6,.1,.45],[4,10.7,16.3,.2,1.55]])for(let k=0;k<n;k++,i++)
     blocks.push({x:x0+(hash(i,1,95)-.5)*.5+dx*(k%2),y:y+(hash(i,2,95)-.5)*.25,z:z0+k*1.5+(hash(i,3,95)-.5)*.35,r:.95+hash(i,4,95)*.12,e:e.set(hash(i,5,95)*6.28,hash(i,6,95)*6.28,hash(i,7,95)*6.28).clone()})
   for(const [x,z,y] of [[3.4,16.2,-.75],[12.6,16.4,-.6],[14.9,20.2,-.8]])blocks.push({x,y,z,r:.9,e:e.set(x,z,y).clone(),low:true})}
-export function tetrapods(B,paints,later){
-  const v=new T.Vector3(),u=new T.Vector3(),w=new T.Vector3()
+export function tetrapods(root,paints,later){
   blocks.forEach((b,i)=>{
     if(b.low&&!later)return
-    const sink=later?-.12:0,q=new T.Quaternion().setFromEuler(b.e),m=paints[i%paints.length]
-    for(const l of legs){v.copy(l).applyQuaternion(q);u.set(ab(v.y)<.9?0:1,ab(v.y)<.9?1:0,0).cross(v).normalize();w.crossVectors(v,u)
-      const rows=[[0,.36],[.3,.34],[.88,.25],[.96,.215],[1,.13]]
-      B.surf(m,12,rows.length-1,(s,t)=>{const [d,r]=rows[Math.round(t*(rows.length-1))],a=s*Math.PI*2,c=Math.cos(a)*r*b.r,n=Math.sin(a)*r*b.r;return[b.x+v.x*d*b.r+u.x*c+w.x*n,b.y+sink+v.y*d*b.r+u.y*c+w.y*n,b.z+v.z*d*b.r+u.z*c+w.z*n]})
-      B.fan(m,Array.from({length:12},(_,k)=>{const a=k/12*Math.PI*2,c=Math.cos(a)*.13*b.r,n=Math.sin(a)*.13*b.r;return[b.x+v.x*b.r+u.x*c+w.x*n,b.y+sink+v.y*b.r+u.y*c+w.y*n,b.z+v.z*b.r+u.z*c+w.z*n]}))}
+    const o=new T.Mesh(C['harbor-tetra'+(hash(i,8,95)<(later?.4:.12)?1:0)],paints[i%paints.length]);o.position.set(b.x,b.y+(later?-.12:0),b.z);o.rotation.copy(b.e);o.scale.setScalar(b.r);root.add(o)
   })
 }

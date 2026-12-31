@@ -1,6 +1,5 @@
 // Scripted checks for the places added after the tea house, run by ?place=…&uitest=1: walking, reach, use, bodies.
 import {createClimber} from './climber.js'
-import {bodyChecks} from './body-test.js'
 import {place} from '../place.js'
 export async function run({world,era,shared}){
   const {plan}=await import(`../world/${place.id}-plan.js`),w=world(),later=era==='later',start=place.start,failed=[];let passed=0
@@ -34,7 +33,6 @@ export async function run({world,era,shared}){
   // Loose things: they rest where they were put, on something.
   const bodies=w.physics.bodies.filter(b=>b.rb&&b.kind);for(let i=0;i<240;i++)w.physics.update(1000+i/60,1/60,null)
   for(const b of bodies)check(`${b.kind} stays in the world`,b.pos.y>(plan.base??-1)-3&&Number.isFinite(b.pos.x),b.pos.y.toFixed(2))
-  bodyChecks(check)
   doors.forEach((o,i)=>o.splice(0,o.length,...was[i]))
   document.documentElement.dataset.uitest=`uitest ${passed} passed, ${failed.length} failed, ${w.obstacles.length} obstacles, ${w.floors.length} floors, ${w.uses.length} uses, ${bodies.length} bodies`
 }

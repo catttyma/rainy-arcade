@@ -1,5 +1,4 @@
 // Scripted checks for the mountain tea house, run by ?place=tea&uitest=1. Failures go to console.error (the shot log lists them).
-import {bodyChecks} from './body-test.js'
 import {createClimber} from './climber.js'
 import {choose,createUse} from './use.js'
 import {keys} from '../world/tea-props-kit.js'
@@ -51,7 +50,7 @@ export function run({world,era,shared}){
   check('offers what is looked at',choose([0,1.6,0],[0,0,-1],{x:0,y:0,z:0},[it],[])===it);check('not behind the back',!choose([0,1.6,0],[0,0,1],{x:0,y:0,z:0},[it],[]))
   check('not through a wall',!choose([0,1.6,0],[0,0,-1],{x:0,y:0,z:0},[it],wallBox));check('not from afar',!choose([0,1.6,2],[0,0,-1],{x:0,y:0,z:2},[it],[]))
   doors.forEach((o,i)=>was[i].forEach((v,k)=>{o[k]=v}))
-  feel(check,w,later,shared);bodyChecks(check)
+  feel(check,w,later,shared)
   const told=physicsChecks(check,{world:()=>w,shared,era,later,walker:()=>createClimber(world,start),spots:{away:[0,33,0],open:[-3,.8,6.4],kick:['woodStool','basket','hat','log1','stone1','cup','tin'],wall:[-6.3,1,-1,0,6.4],gap:.65,
     inside:p=>w.floors.some(f=>p.x>f[0]-.3&&p.x<f[2]+.3&&p.z>f[1]-.3&&p.z<f[3]+.3&&p.y>Math.min(f[4],f[5])-.1),more:o=>more(o,w,later,shared)}})
   const summary=told+'\n'+(window.__feel?window.__feel+'\n':'')+`uitest ${passed} passed, ${failed.length} failed, ${w.obstacles.length} obstacles, ${w.floors.length} floors`

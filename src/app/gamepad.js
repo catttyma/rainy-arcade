@@ -30,7 +30,7 @@ export function createPad(on,read=()=>plugged>0?navigator.getGamepads():[]){
   return pad
 }
 // Small pulses in the hand: [milliseconds, strength]. Only on the device in use, never with reduced motion.
-const pulses={use:[18,.22],door:[34,.42],bell:[70,.3],bump:[60,.45],crossing:[240,.2]}
+const pulses={use:[18,.22],door:[34,.42],bell:[70,.3],crossing:[240,.2]}
 export function createHaptics({input,pad,calm=matchMedia('(prefers-reduced-motion: reduce)'),phone=ms=>navigator.vibrate?.(ms)}){
   return(kind,force=1)=>{
     const p=pulses[kind];if(!p||calm.matches)return false

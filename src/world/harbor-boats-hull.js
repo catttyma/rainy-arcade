@@ -5,6 +5,7 @@ import {ball,box,mesh,paint,rod,tube} from '../kit.js'
 import {noiseA,noiseB} from '../engine/shared.js'
 import {TAU,lathe,surf} from './props_lib.js'
 import {hash} from './tea-terrain-stone.js'
+import {dressed} from './harbor-carved.js'
 
 // --- shape: t 0 stern .. 1 bow, u 0 keel .. 1 sheer ---
 const forms=[
@@ -54,27 +55,28 @@ function row(g,S,later){ // the small one: thwarts, oars, a baler and a net bag
   mesh(g,lathe([[.0,0],[.11,0],[.135,.2],[.125,.2],[.1,.02]],16),paint(fade(0xb0492f,later),.5),.3,-.03,.9);ball(g,paint(fade(0xc7652a,later),.6),-.3,.05,-1.2,.13)
 }
 function work(g,S,i,later){
-  const {deck:d}=S,big=i===1,white=wood(fade(big?0xdcdad0:0xd9cfae,later),1,.5),plain=wood(fade(big?0xdcdad0:0xd9cfae,later),0,.5),trim=wood(fade(big?0x2a5e8a:0x2f7f86,later),0,.5),dark=paint(later?0x24221c:0x14181a,.15),lit=paint(0xffb968,.4,0,{glow:big?.85:.7}),steel=paint(later?0x7a4a30:0x9aa1a2,.4,.6),rust=paint(later?0x6b4128:0x53402f,.7,.3)
+  const {deck:d}=S,big=i===1,steel=paint(later?0x7a4a30:0x9aa1a2,.4,.6),rust=paint(later?0x6b4128:0x53402f,.7,.3)
   const cz=big?1.55:1.75,cw=big?1.55:1.25,cl=big?2.1:1.45,ch=big?1.85:1.55,y=d,tilt=later?(big?.09:-.12):0
-  const h=new T.Group();h.position.set(0,y,cz);h.rotation.z=tilt;g.add(h)
-  // Wheelhouse: panels between window posts, roof with a brow.
-  const sill=ch*.52,head=ch*.86;box(h,white,0,sill/2,0,cw,sill,cl);box(h,white,0,(head+ch)/2,0,cw,ch-head,cl);for(const s of [-1,1]){for(const z of [-1,-.32,.36,1])box(h,plain,s*(cw/2-.035),(sill+head)/2,z*(cl/2-.04),.07,head-sill,.08);box(h,trim,s*cw/2,sill,0,.03,.05,cl+.03)}for(const x of [-.17,.17])box(h,plain,x*cw,(sill+head)/2,-cl/2+.035,.06,head-sill,.07);box(h,white,0,(sill+head)/2,cl/2-.03,cw,head-sill,.06);box(h,trim,0,sill,-cl/2,cw+.03,.05,.03)
-  if(!later){box(h,lit,0,(sill+head)/2,0,cw-.12,head-sill-.02,cl-.12);const mid=(sill+head)/2;for(const f of [-1,1]){mesh(h,new T.TorusGeometry(.15,.016,6,26),dark,0,sill+.1,f*(cl/2-.052));for(let k=0;k<3;k++)box(h,dark,0,sill+.1,f*(cl/2-.052),.3,.014,.01,0,0,k*Math.PI/3)}for(const s of [-1,1]){const x=s*(cw/2-.055);box(h,dark,x,mid-.02,cl*.3,.01,(head-sill)*.8,.2);box(h,dark,x,head-.06,-cl*.1,.01,.1,.14);box(h,dark,x,sill+.07,-cl*.3,.01,.14,.09)}}else box(h,dark,0,(sill+head)/2,.05,cw-.2,head-sill-.02,cl-.2)
-  box(h,white,0,ch+.03,-.1,cw+.24,.055,cl+.42);box(h,trim,0,ch+.065,-.1,cw+.18,.03,cl+.36);box(h,rust,cw*.22,ch+.25,cl*.2,.16,.36,.16);rod(h,rust,cw*.22,ch+.4,cl*.2,cw*.22,ch+.68,cl*.26,.05,10)
-  if(!later){mesh(h,new T.TorusGeometry(.2,.05,8,24),paint(0xd9d4c4,.6),cw/2+.055,sill*.5,-.1,0,Math.PI/2,0);for(let k=0;k<4;k++){const a=k*TAU/4+.78;box(h,paint(0xb8432c,.6),cw/2+.055,sill*.5+Math.sin(a)*.2,-.1+Math.cos(a)*.2,.108,.11,.075,-a,0,0)}}
-  // Hatch, winch, crates, coils.
-  box(g,white,0,d+.13,-.35,1.0,.22,.9);box(g,trim,0,d+.25,-.35,1.08,.035,.98);const hz=-1.75;for(const s of [-1,1])box(g,rust,s*.32,d+.22,hz,.05,.42,.3);{const m=mesh(g,new T.CylinderGeometry(.11,.11,.86,14),steel,0,d+.32,hz,0,0,Math.PI/2);void m;for(const s of [-1,1])mesh(g,new T.CylinderGeometry(.17,.17,.05,18),steel,s*.42,d+.32,hz,0,0,Math.PI/2)}
+  const h=new T.Group();h.position.set(0,y,cz);h.rotation.z=tilt;g.add(h) // wheelhouse, hatch and net hauler: fittings()
   if(!later)for(let k=0;k<3;k++){const c=paint([0x2d6f92,0xb0492f,0x2d6f92][k],.6),x=[-.55,-.52,.5][k],z=[.42,.42,.35][k],q=d+(k===1?.27:.02)+.03;for(const s of [-1,1]){box(g,c,x,q+.12,z+s*.16,.42,.22,.02);box(g,c,x+s*.2,q+.12,z,.02,.22,.33)}box(g,c,x,q+.02,z,.4,.02,.32)}
   // Mast, stays, side lamps.
   const mz=big?.32:.9,mh=big?4.1:3.1;if(!later||big){const l=later?.18:0;rod(g,wood(fade(0xb59460,later),0,.5),0,d,mz,l*mh,mh,mz,.05,10);if(!later)for(const e of [[-S.beam*.42,S.free,mz+1.2],[S.beam*.42,S.free,mz+1.2],[0,S.sheer(.97),-S.len*.5]])rod(g,steel,0,mh-.12,mz,...e,.006,4)}
-  if(!later){for(const [s,c] of [[-1,0xb52d20],[1,0x1f8a58]]){box(h,dark,s*(cw/2+.03),ch-.12,-cl/2+.1,.05,.14,.16);ball(h,paint(c,.3,0,{glow:1.4}),s*(cw/2+.045),ch-.12,-cl/2+.02,.032)}ball(g,paint(0xfff0d0,.3,0,{glow:big?3:2}),0,mh-.02,mz,.04)}
+  if(!later){for(const [s,c] of [[-1,0xb52d20],[1,0x1f8a58]])ball(h,paint(c,.3,0,{glow:1.4}),s*(cw/2+.085),ch-.125,-cl/2+.07,.030);ball(g,paint(0xfff0d0,.3,0,{glow:big?3:2}),0,mh-.02,mz,.04)}
   // Bollard posts and rails at bow and stern.
   for(const [t,s] of [[.9,0],[.03,-1],[.03,1]]){const p=S.P(t,.96,1,.12),x=s*p[0];rod(g,rust,x,d,p[2]+(s?-.1:.35),x,S.sheer(t)+.16,p[2]+(s?-.1:.35),.035,8)}
+}
+// What stands on the decks of the two larger boats, modelled in Blender: wheelhouse with the light and gear inside, hatch, net hauler.
+const old=new T.Color(0x9a9686)
+export function fittings(i,later){
+  if(i===2)return[]
+  const S=shape(i),big=i===1,M=new T.Matrix4(),E=new T.Euler(),at=(x,y,z,rz=0,sx=1,sy=1,sz=1)=>M.clone().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(E.set(0,0,rz)),new T.Vector3(sx,sy,sz)),tone=later?c=>c.lerp(old,.5):undefined,rust=later?c=>{const k=c.r+c.g+c.b;c.setRGB(.16+k*.05,.065+k*.03,.028+k*.02)}:undefined
+  const y=S.deck,z=big?1.55:1.75,tilt=later?(big?.09:-.12):0,r=later?.85:.5,k=big?[1,1,1]:[1.14/1.44,1.53/1.82,1.37/2.02]
+  return[dressed('cabin'+i,{rough:r,tone,at:at(0,y,z,tilt)}),dressed('inside1',{rough:.8,glow:later?0:big?1.35:1.31,tone:c=>c.multiplyScalar(later?.28:.72),at:at(0,y,z,tilt,...k)}),dressed('hatch',{rough:r,tone,at:at(0,y,-.35)}),dressed('hauler',{rough:later?.85:.42,metal:later?.2:.35,tone:rust,at:at(0,y,-1.75)})]
 }
 // Squid lamps: rails carried by the mast, white glass globes hung in brackets. `order` runs 0..1 along the row.
 export function lampRow(later){return g=>{
   const steel=paint(later?0x7a4a30:0x8d9495,.4,.6),y=2.62;for(const s of [-1,1]){rod(g,steel,s*.92,y+.2,-3.1,s*.92,y+.2,1.7,.021,7);for(const z of [-2.6,-.4,1.5]){rod(g,steel,s*.92,y+.2,z,s*1.0,.7,z,.017,6)}}for(const z of [-2.9,-1.2,.4,1.6])rod(g,steel,-.92,y+.2,z,.92,y+.2,z,.017,6)
-  for(let k=0;k<9;k++)for(const s of [-1,1]){if(later&&hash(k,s+3,9)<.55)continue;const z=-2.95+k*.55,m=new T.MeshStandardMaterial({color:later?0x9aa198:0xe9fff4,roughness:.12});m.userData={kind:'paint',glow:later?0:4.2,paper:10+k};rod(g,steel,s*.92,y+.2,z,s*.92,y+.09,z,.022,7);mesh(g,lathe([[.001,-.13],[.05,-.115],[.078,-.06],[.075,0],[.045,.05],[.03,.09],[.001,.09]],14),m,s*.92,y,z)}
+  for(let k=0;k<9;k++)for(const s of [-1,1]){if(later&&hash(k,s+3,9)<.55)continue;const z=-2.95+k*.55,m=new T.MeshStandardMaterial({color:later?0x9aa198:0xe9fff4,roughness:.12});m.userData={kind:'paint',glow:later?0:4.2,paper:10+k};mesh(g,lathe([[.040,.050],[.044,.056],[.044,.118],[.034,.128],[.034,.150],[.016,.158],[.016,.19]],14),steel,s*.92,y,z);mesh(g,lathe([[.001,-.136],[.026,-.132],[.050,-.116],[.068,-.090],[.078,-.056],[.077,-.018],[.066,.016],[.050,.040],[.040,.058]],18),m,s*.92,y,z)}
 }}
 
 const own=k=>uniform(0).onObjectUpdate(({object})=>object.userData[k]??0)

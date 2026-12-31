@@ -6,7 +6,8 @@ import {boats} from './harbor-plan.js'
 import {bed,swell} from './harbor-sea-form.js'
 import {gust,windDir} from '../engine/wind.js'
 import {clamp,ease,fuse} from './tea-props-kit.js'
-import {boat,boatMaterial,lampRow,shape} from './harbor-boats-hull.js'
+import {join} from './harbor-carved.js'
+import {boat,boatMaterial,fittings,lampRow,shape} from './harbor-boats-hull.js'
 import {build as loose} from './harbor-things.js'
 // 2126: where each hull lies: heel to one side, bow a little up. harbor-living plants by these.
 export const wrecks=boats.map((b,i)=>{const s=shape(i),heel=[-.3,.36,-.42][i];return{...b,x:b.x+[.2,-.3,.5][i],z:b.z+[-.1,.7,.5][i],yaw:b.yaw+[.07,-.09,.5][i],heel,trim:[.03,-.035,.05][i],y:bed(b.x,b.z)+s.draft*[.72,.72,.8][i]+.06}})
@@ -26,7 +27,7 @@ RowLight.registerNode(RowLightNode)
 
 export async function build(ctx){
   const {now,later,scene,shared}=ctx,mat=boatMaterial(ctx.era),part=(geo,parent)=>{const m=new T.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;m.userData.dynamic=true;m.userData.lit=0;parent.add(m);return m}
-  const list=boats.map((b,i)=>{const w=later?wrecks[i]:b,g=new T.Group();g.rotation.order='YXZ';g.position.set(w.x,w.y||0,w.z);g.rotation.set(w.trim||0,w.yaw,w.heel||0);scene.add(g);const m=part(fuse(boat(i,later)),g);const o={i,b,g,m,s:shape(i),y:0,vy:0,p:0,vp:0,r:0,vr:0,x:0,vx:0,z:0,vz:0,c:Math.cos(b.yaw),d:Math.sin(b.yaw)};if(i===1)o.lamps=part(fuse(lampRow(later)),g);return o})
+  const list=boats.map((b,i)=>{const w=later?wrecks[i]:b,g=new T.Group();g.rotation.order='YXZ';g.position.set(w.x,w.y||0,w.z);g.rotation.set(w.trim||0,w.yaw,w.heel||0);scene.add(g);const m=part(join([fuse(boat(i,later)),...fittings(i,later)]),g);const o={i,b,g,m,s:shape(i),y:0,vy:0,p:0,vp:0,r:0,vr:0,x:0,vx:0,z:0,vz:0,c:Math.cos(b.yaw),d:Math.sin(b.yaw)};if(i===1)o.lamps=part(fuse(lampRow(later)),g);return o})
   if(now)float_(ctx,list)
   await loose(ctx)
 }

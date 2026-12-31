@@ -3,6 +3,8 @@ import {Sheet,rect,line,circle,text,fill,column,gradient,icon,random,HEI,KAI,MIN
 const pick=(r,a)=>a[r()*a.length|0]
 const hsl=(h,s,l)=>`hsl(${h} ${s}% ${l}%)`
 
+// Fruit on the stands, laid by shopsParts.js; props.js puts the carved ones there.
+export const fruits=[]
 export function makeGoods(later){
   const S=new Sheet(2032,1280,0,.42,'#8a857a',true),K={}
   const add=(k,w,h,d,shape,cell)=>(K[k]??=[]).push({cell,w,h,d,shape})

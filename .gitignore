@@ -2,3 +2,5 @@ shots/
 work/
 __pycache__/
 *.log
+models/*.blend
+models/street-parts/

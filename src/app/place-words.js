@@ -1,5 +1,7 @@
 // Names and words of the places added after the tea house, over those of the tea house. sign: four characters for the shop sign of the title.
 export const placeNames={street:['雨夜騎樓','Rainy Night Arcade'],tea:['山城茶屋','Mountain Tea House'],forest:['螢火車站','Firefly Halt'],harbor:['潮聲燈塔','Lighthouse of the Tides'],roofs:['天台鴿舍','Pigeon Loft on the Roofs']}
+// One line for each on the sign at the temple.
+export const placeLines={street:['雨夜的騎樓老街','An arcade street in the rain'],tea:['石階、燈籠與雲海','Stone steps, lanterns, a sea of clouds'],forest:['林鐵小站與螢火蟲','A forest railway and fireflies'],harbor:['漁港、礁石與燈塔的光','A harbour, a reef, the turning light'],roofs:['屋頂、燈串與賽鴿','Roofs, strings of lamps, homing pigeons']}
 export const placeWords={
   forest:{
     zh:{title:'螢火車站',lead:'晚上九點四十分，末班車停在月台，螢火蟲還醒著。一百年後，森林走進了車站。',go:'點一下畫面，走進林子',street:'霧杉驛',roman:'Wushan Halt',

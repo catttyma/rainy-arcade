@@ -30,11 +30,10 @@ python tools/serve.py 5326
 | 潮聲燈塔 | `?place=harbor` | 夜裡的小漁港與燈塔光束 | 海退走後的礁石、珊瑚與沙地 |
 | 天台鴿舍 | `?place=roofs` | 黃昏的屋頂、燈串與賽鴿 | 屋頂上的花園 |
 
-也可以用走的：在老街從起點轉身走到底，按 E 上山；其他地方在入口按 E 回老街。
+也可以用走的：在老街從起點轉身走到底，在廟口按 E 選擇要去哪裡；其他地方在入口按 E 回老街。
 2026 年做過的事（泡茶、剪票、掛許願牌、放浮球、澆花……）會在 2126 年留下痕跡，關掉分頁後重來。
 
-樹葉和草會隨風搖動，走過時會被撥開；身邊的小東西可以踢動。撞到東西、跑步和下階梯時鏡頭會跟著晃，
-可以在「地點」面板的「鏡頭晃動」調小或關掉。
+樹葉和草會隨風搖動，走過時會被撥開；身邊的小東西可以踢動。
 
 ## 操作
 
@@ -47,6 +46,9 @@ python tools/serve.py 5326
 | 滾輪或右鍵 | 拉近 |
 | M / P / F / H | 靜音 / 地點與設定 / 拍照 / 隱藏介面 |
 | R | 回到起點 |
+
+視角會直接跟著滑鼠轉，不用按住拖曳。按 Esc 放開視角，點一下畫面繼續。
+瀏覽器不允許鎖定滑鼠時，把游標移到畫面左右邊緣就會持續轉動。
 
 手機：左側搖桿走路，右側拖曳看四周。
 
@@ -67,3 +69,11 @@ python tools/shot.py demo "year=2026&cam=1.6,1.62,20,3,1"
 也謝謝 [Three.js](https://threejs.org/)（MIT）與 [Rapier](https://rapier.rs/)（Apache-2.0）。哪些檔案參考了哪些部分，見 [CREDITS](CREDITS.md)。
 
 程式碼以 [MIT License](LICENSE) 授權；再利用時請一併保留 LICENSE 裡 norio 的版權聲明。
+
+## Blender 模型
+
+五個場景裡近看的東西（廟、機車、貓、銅鐘、茶具、神木、岩石、火車、岩壁、鴿子、水塔配件等）都用 Blender 5.3 做成。腳本在 `tools/blender/`，網頁讀的是 `models/*.bin`（廟的部分另有 `.webp` 顏色圖）。重新產生時把 Blender 放進 PATH（或用環境變數 `BLENDER` 指定位置，`run.py` 只能在 Windows 上跑），腳本會在 `models/` 另存可編輯的 `.blend`：
+
+    python tools/blender/run.py "lion.py male" "tea-cat.py body"      （一次可給好幾個，同時跑兩個）
+
+街上的物件改完後，要再跑 `python tools/blender/street-pack.py` 打包。

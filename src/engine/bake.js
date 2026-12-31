@@ -79,7 +79,7 @@ export async function bake(root,materials){
     const pos=new Float32Array(b.verts*3),nor=new Float32Array(b.verts*3),uv=new Float32Array(b.verts*2),col=new Float32Array(b.verts*3),pbr=new Float32Array(b.verts*4),idx=new Uint32Array(b.index)
     let v=0,w=0,seed=0
     for(const [o,r] of b.list){
-      const g=o.geometry,m=o.material,P=flat(g.attributes.position,3),N=flat(g.attributes.normal,3),U=flat(g.attributes.uv,2),n=g.attributes.position.count,e=o.matrixWorld.elements,q=nm.getNormalMatrix(o.matrixWorld).elements
+      const g=o.geometry,m=o.material,P=flat(g.attributes.position,3),N=flat(g.attributes.normal,3),U=flat(g.attributes.uv,2),D=g.attributes.shade?.array,H=g.attributes.tint?.array,n=g.attributes.position.count,e=o.matrixWorld.elements,q=nm.getNormalMatrix(o.matrixWorld).elements
       const R=m.color.r,G=m.color.g,B=m.color.b,glow=m.userData.glow||0,fin=m.userData.finish??(place.tea&&m.userData.boards!==undefined?12:0);let broken=0;const clear=b.kind==='glass'
       for(let i=0;i<n;i++){
         const a=i*3,c=(v+i)*3,x=P[a],y=P[a+1],z=P[a+2],s=N[a],t=N[a+1],h=N[a+2]
@@ -87,7 +87,7 @@ export async function bake(root,materials){
         let k=q[0]*s+q[3]*t+q[6]*h,l=q[1]*s+q[4]*t+q[7]*h,p=q[2]*s+q[5]*t+q[8]*h;const d=Math.sqrt(k*k+l*l+p*p)
         if(d>0){k/=d;l/=d;p/=d}else{k=p=0;l=1}
         if(!Number.isFinite(X+Y+Z)){broken++;pos[c]=NaN}else{pos[c]=X;pos[c+1]=Y;pos[c+2]=Z}
-        nor[c]=k;nor[c+1]=l;nor[c+2]=p;col[c]=R;col[c+1]=G;col[c+2]=B
+        const dim=D?D[i]:1;nor[c]=k;nor[c+1]=l;nor[c+2]=p;col[c]=(H?H[a]:R)*dim;col[c+1]=(H?H[a+1]:G)*dim;col[c+2]=(H?H[a+2]:B)*dim
         const f=(v+i)*4;pbr[f]=m.roughness;pbr[f+1]=m.metalness;pbr[f+2]=clear?m.opacity:glow;pbr[f+3]=fin
         if(U){const j=(v+i)*2;uv[j]=r?r.x+U[i*2]*r.w:U[i*2];uv[j+1]=r?r.y+U[i*2+1]*r.h:U[i*2+1]}
       }

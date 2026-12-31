@@ -2,6 +2,7 @@
 import * as T from 'three/webgpu'
 import {ball,box,drawText,drawVertical,group,label,mesh,paint,random,sheet} from '../kit.js'
 import {TAU,detail,lathe,lerp,noise,proto,rod,slab,stamp,surf,tube} from './props_lib.js'
+import {part,put} from './street-carved.js'
 const crete=paint(0x8c8a83,.88,0,{finish:'concrete'}),galv=paint(0x8f9698,.5,.65),dark=paint(0x202224,.7),cable=paint(0x131416,.75),cableB=paint(0x24282b,.7),porcelain=paint(0x6b3f2a,.3),can=paint(0x838b8c,.55,.25),lampGlow=paint(0xffe1b0,.4,0,{glow:8}),off=paint(0x9ba09a,.5),
   yellow=paint(0xd9a514,.55),rust=paint(0x6b3c23,.93,.12,{finish:'rust'}),red=paint(0xad2018,.4),green=paint(0x1d6b45,.42),white=paint(0xe6e4dc,.55),orange=paint(0xd9571b,.5)
 export const acWhite=paint(0xcfcdc0,.6)
@@ -81,16 +82,15 @@ export function mirror(root,ctx,x,z,ry){
   mesh(q,surf((u,v)=>{const a=lerp(.35,Math.PI-.35,u);return[.43*Math.cos(a),.43*Math.sin(a),v*.17]},20,2,{two:true}),l?rust:orange);ctx.block(x,z,.2,.2)
 }
 export function hydrant(root,ctx,x,z,ry=0){
-  const m=ctx.later?rust:red,g=group(root,x,.0,z,ry);mesh(g,lathe([[0,0],[.15,0],[.15,.03],[.1,.045],[.095,.42],[.125,.44],[.125,.47],[.1,.485],[.095,.56],[.065,.62],[.03,.65],[.03,.69],[0,.69]],20),m);for(let i=0;i<8;i++){const a=i/8*TAU;rod(g,galv,.125*Math.cos(a),.03,.125*Math.sin(a),.125*Math.cos(a),.045,.125*Math.sin(a),.012,6)}
-  for(const s of[-1,1]){rod(g,m,s*.08,.36,0,s*.17,.36,0,.045,14);rod(g,ctx.later?rust:yellow,s*.17,.36,0,s*.2,.36,0,.055,8)}rod(g,m,0,.33,.08,0,.33,.16,.06,16);rod(g,ctx.later?rust:yellow,0,.33,.16,0,.33,.195,.07,8);ctx.block(x,z,.35,.35)
+  const l=ctx.later,g=group(root,x,.0,z,ry);for(const p of part('street-hydrant',{0:l?rust:red,1:l?rust:yellow,2:l?dark:galv}))put(g,p);ctx.block(x,z,.35,.35)
 }
 const post={}
 export function postboxes(root,ctx,x,z,ry){ // the pair leans on each other after an old typhoon
   const later=ctx.later,g=group(root,x,.15,z,ry);ctx.block(x,z,.6,1.25)
   ;[[-.3,green,'平信',.13],[.3,red,'限時',.09]].forEach(([dx,mat,t,k],i)=>{
     const m=later?paint(i?0x7d4334:0x55614b,.92):mat,q=group(g,dx,0,0);q.rotation.z=(later?1.9:1)*k*(i?1:1)
-    box(q,later?rust:dark,0,.12,0,.08,.24,.08);slab(q,later?rust:dark,0,.01,0,.3,.02,.3,.004);slab(q,m,0,.62,0,.46,.8,.42,.035);mesh(q,surf((u,v)=>{const a=lerp(0,Math.PI,u);return[.235*Math.cos(a),1.01+.13*Math.sin(a),lerp(-.215,.215,v)]},20,1,{two:true,c:[0,.9,0]}),m);for(const s of[-1,1])mesh(q,surf((u,v)=>{const a=lerp(0,Math.PI,u);return[.235*Math.cos(a)*v,1.01+.13*Math.sin(a)*v,s*.213]},20,1,{c:[0,1,0]}),m)
-    slab(q,dark,0,.9,.212,.3,.028,.012,.004);slab(q,m,0,.93,.222,.34,.02,.04,.004,.4);post[t]??=label(192,240,(c,w,h)=>{c.fillStyle='#ece9da';c.fillRect(0,0,w,h);drawText(c,'郵筒',w/2,58,58,i?'#a51d16':'#17603c',{weight:900});drawText(c,t,w/2,122,40,'#222');drawText(c,'收件時間',w/2,170,24,'#444');drawText(c,'10:30　17:00',w/2,206,24,'#444')});sheet(q,post[t],0,.6,.2125,.24,.3);slab(q,m,0,.36,.212,.34,.12,.012,.004);ball(q,galv,.12,.37,.222,.012)
+    for(const p of part('street-post',{0:m,1:later?rust:dark,2:later?rust:galv}))put(q,p)
+    post[t]??=label(192,240,(c,w,h)=>{c.fillStyle='#ece9da';c.fillRect(0,0,w,h);drawText(c,'郵筒',w/2,58,58,i?'#a51d16':'#17603c',{weight:900});drawText(c,t,w/2,122,40,'#222');drawText(c,'收件時間',w/2,170,24,'#444');drawText(c,'10:30　17:00',w/2,206,24,'#444')});sheet(q,post[t],0,.6,.2145,.24,.3)
   })
 }
 export function utilityBox(root,ctx,x,z,ry,w=1.0,h=1.25){
@@ -99,8 +99,8 @@ export function utilityBox(root,ctx,x,z,ry,w=1.0,h=1.25){
   if(!l){post.flyer??=label(180,240,(c,w,h)=>{c.fillStyle='#f3efe2';c.fillRect(0,0,w,h);drawText(c,'尋貓啟事',w/2,34,34,'#b3271e',{weight:900});c.fillStyle='#c57a3a';c.beginPath();c.ellipse(90,108,44,36,0,0,7);c.moveTo(52,92);c.lineTo(58,56);c.lineTo(82,78);c.moveTo(128,92);c.lineTo(122,56);c.lineTo(98,78);c.fill();drawText(c,'橘貓「米糕」',w/2,174,25,'#222');drawText(c,'已找到，謝謝大家',w/2,210,20,'#222')});sheet(g,post.flyer,w*.27,.1+h*.62,.231,.2,.27,0,0,.04)}
   ctx.block(x,z,Math.abs(Math.sin(ry))>.7?.5:w,Math.abs(Math.sin(ry))>.7?w:.5)
 }
-export const coneProto=()=>proto(g=>{slab(g,orange,0,.015,0,.36,.03,.36,.008);mesh(g,lathe([[.135,.03],[.125,.05],[.032,.68],[.026,.7],[.02,.7],[.02,.66]],22),orange);for(const[a,b]of[[.24,.36],[.46,.55]]){const r=y=>.1325-.148*(y-.03);mesh(g,lathe([[r(a),a],[r(b),b]],22),white)}})
+export const coneProto=()=>part('street-cone',{0:orange,1:white})
 export const barrelProto=()=>{const t=label(320,200,(c,w,h)=>{c.fillStyle='#f0eee6';c.fillRect(0,0,w,h);drawText(c,'請勿停車',w/2,70,70,'#b51d16',{weight:900});drawText(c,'車庫出入口',w/2,146,42,'#222')});return proto(g=>{
-  mesh(g,surf((u,v)=>{const a=u*TAU,n=5,c=Math.cos(a),s=Math.sin(a),l=(Math.abs(c)**n+Math.abs(s)**n)**(1/n),y=v*.86,k=lerp(1,.62,v)*(v<.03?.97:1);return[c/l*.36*lerp(1,.86,v),y,s/l*.21*k]},36,14,{c:[0,.4,0]}),orange);slab(g,orange,0,.86,0,.58,.05,.23,.02);rod(g,dark,.18,.88,0,.18,.905,0,.035,12);slab(g,dark,0,.02,0,.76,.04,.46,.01)
-  sheet(g,t,0,.5,.182,.44,.27,-.095);slab(g,white,0,.5,.172,.46,.29,.012,.004,-.095);sheet(g,t,0,.5,-.182,.44,.27,.095,Math.PI);slab(g,white,0,.5,-.172,.46,.29,.012,.004,.095)})}
+  for(const p of part('street-barrier',{0:orange,1:dark}))put(g,p)
+  sheet(g,t,0,.5,.182,.44,.27,-.095);sheet(g,t,0,.5,-.182,.44,.27,.095,Math.PI);})}
 export {orange as ORANGE}

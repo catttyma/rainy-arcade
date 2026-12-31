@@ -8,6 +8,7 @@ import {Builder} from './buildings-mesh.js'
 import {area,cat,stairs} from './tea-plan.js'
 import {backing,boulder,dryWall,ground,hash,noise,pave,stone,upright} from './tea-terrain-stone.js'
 import {flightOf,height,hill,rocks,walls,well} from './tea-terrain-hill.js'
+import {mossy,put} from './tea-carved.js'
 export {height}
 
 const ramp=(a,b,n,rough=.95,finish='concrete')=>Array.from({length:n},(_,i)=>paint(new T.Color(a).lerp(new T.Color(b),i/(n-1)).getHex(),rough,0,{finish}))
@@ -30,6 +31,7 @@ const rest=()=>new Promise(r=>setTimeout(r))
 
 export async function build(ctx){
   const {now,later}=ctx,t0=performance.now(),B=new Builder()
+  B.mossy=later
   const M={
     stone:set(later?[0x69665d,0x5e5c55,0x726d60,0x58574d,0x665f52,0x767267]:[0x77736a,0x6a6964,0x827b6c,0x5e5f5c,0x756a5a,0x8b8474]),
     pale:set(later?[0x757164,0x797567,0x68655a,0x71695b]:[0x8a8576,0x7d796c,0x938b78,0x746e62]),
@@ -171,9 +173,8 @@ function furniture(B,M,ctx){
   // Stones that surface between the tea rows.
   for(let i=0;i<34;i++){const s=hash(i,1,130)<.5?-1:1,x=s*(2.3+hash(i,2,130)*8),z=i%2?mixz(-8.9,-3.7,hash(i,3,130)):mixz(22.3,27.2,hash(i,3,130)),r=.09+hash(i,4,130)**2.5*.38;boulder(B,M.rock,x,height(x,z)+r*.12,z,r,400+i,.6)}
 
-  // Stone bench: two blocks and a long slab, top at y 3.6.
-  {const x=cat.x,z=cat.z,F={...ground(3.6)},m=M.pale;for(const s of [-1,1])stone(B,m[1],F,[[x+s*.48-.13,-z-.17],[x+s*.48+.13,-z-.17],[x+s*.48+.13,-z+.17],[x+s*.48-.13,-z+.17]],{front:-.12,deep:.36,bev:.025,gap:.003})
-    stone(B,m[0],F,[[x-.76,-z-.23],[x,-z-.245],[x+.74,-z-.22],[x+.77,-z+.2],[x-.74,-z+.22]],{front:0,deep:.13,bev:.03,gap:.002,swell:0,round:.03});ctx.obstacles.push([x-.76,z-.24,x+.77,z+.24,3.2,3.6])}
+  // Stone bench: two blocks and a long slab, top at y 3.6 (tools/blender/tea-rock.py).
+  {const x=cat.x,z=cat.z,m=M.pale;put(ctx.root,mossy('stonebench',(x,y,z)=>later&&(y>.24?Math.abs(x)>.69||Math.abs(z)>.18:y<.08),true),{0:m[0]},x,3.2,z);ctx.obstacles.push([x-.76,z-.24,x+.77,z+.24,3.2,3.6])}
 
   // Bus stop at the foot: a round plate and a small timetable on one pole.
   {const x=3.05,z=28.16,t=later?-.2:0,at=(h,d=0)=>[x+h*t*.6+d,h,z+.03+Math.abs(t)*h*.1],tone=c=>later?'#8f8468':c

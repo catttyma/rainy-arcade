@@ -6,6 +6,7 @@ import {deeds} from '../deeds.js'
 import {noiseA,seconds} from '../engine/shared.js'
 import {gust,windDir} from '../engine/wind.js'
 import {beds} from './roofs-plan.js'
+import {put,piece,stand,styro,wrapped} from './roofs-carved.js'
 import {Kit,palette,part,holder,blot,clamp,TAU} from './roofs-huts-kit.js'
 import {keys,pendulum} from './tea-props-kit.js'
 import {shade} from './roofs-huts-sheds.js'
@@ -18,14 +19,15 @@ export async function build(ctx){
 }
 // Foam boxes full of earth, on the grid agreed with roofs-nature: columns .62 m, rows .5 m, soil at .54, rims at .58.
 function boxes(K,ctx,M){
-  const {later}=ctx,y=.24,r=K.r;beds.forEach(([x0,z0,x1,z1],b)=>{for(let z=z0+.25,j=0;z<z1;z+=.5,j++)for(let i=0;i<5;i++){
+  const {later}=ctx,y=.24,r=K.r,foam=later?[]:[0,1,2,3].map(n=>styro(n)),shell=later?null:wrapped('bed',0,.28,.21,.28);beds.forEach(([x0,z0,x1,z1],b)=>{for(let z=z0+.25,j=0;z<z1;z+=.5,j++)for(let i=0;i<5;i++){
     const x=x0+.3+i*.62,w=.29,d=.23,t=.032,blue=blot(i*1.9+b*7,j*1.3)>.66,m=blue?M.pvcBlue:M.foam,a=(r()-.5)*.03,top=.58+(r()-.5)*.012,gone=later&&r()<.22
-    for(const s of [-1,1]){if(!(gone&&s>0))K.rbox(m,x,(y+top)/2,z+s*(d-t/2),w*2,top-y,t,0,a,0);K.rbox(m,x+s*(w-t/2),(y+top)/2,z,t,top-y,d*2-t*2,0,a,0);if(!blue)K.rbox(m,x+s*(w+.004),top-.05,z,.012,.035,.2,0,a,0)}
-    K.surf(M.soil,5,4,(u,v)=>[x+(u-.5)*(w*2-t*1.6),.54+.03*(blot(x*5+u*3,z*5+v*3)-.5),z+(.5-v)*(d*2-t*1.6)])}})
+    // A box gone brittle has sunk to one side; none is open, the earth would run out.
+    const how={ry:a,rz:gone?(i%2?.022:-.022):0,s:[w*2/.56,(top-y)/.28,d*2/.42]},low=y-(gone?.012:0);later||blue?put(ctx.root,'bed',{0:m},x,low,z,how):stand(ctx.root,shell,foam[(i*2+j*3)%4],x,low,z,how)
+    K.surf(M.soil,later?9:4,later?7:3,(u,v)=>[x+(u-.5)*(w*2-t*1.6),.54+.03*(blot(x*5+u*3,z*5+v*3)-.5)+.022*(blot(x*31+u*5,z*31+v*4)-.5),z+(.5-v)*(d*2-t*1.6)])}})
 }
 // Two working lamps on bent pipes: over the vegetables and over the tea table.
 function lights(K,ctx,M){
-  for(const [x,y,z,X,Z,c,p] of [[4.75,.24,15.86,4.6,14.55,0xffc890,.7],[-1.12,0,16.85,-2.85,16.0,0xffb873,.6]]){const h=y+2.28,m=ctx.later?M.rust:M.iron;K.pipe(m,[[x,y,z],[x,h,z],[X,h+.12,Z],[X,h,Z]],.017);K.span(M.cement2,x-.09,x+.09,y,y+.07,z-.09,z+.09);shade(K,ctx,M,X,h-.12,Z,c,p,6.5);ctx.obstacles.push([x-.05,z-.05,x+.05,z+.05,y,h])}
+  for(const [x,y,z,X,Z,c,p] of [[4.75,.24,15.86,4.6,14.55,0xffc890,.7],[-1.12,0,16.85,-2.85,16.0,0xffb873,.6]]){const h=y+2.28,m=ctx.later?M.rust:M.iron;K.pipe(m,[[x,y,z],[x,h,z],[X,h+.12,Z],[X,h,Z]],.017,14);K.span(M.cement2,x-.09,x+.09,y,y+.07,z-.09,z+.09);shade(K,ctx,M,X,h-.12,Z,c,p,6.5);ctx.obstacles.push([x-.05,z-.05,x+.05,z+.05,y,h])}
 }
 // --- flag to call the pigeons: bamboo pole in a socket, red cloth as a small net of points ---
 function flag(K,ctx,M){
@@ -60,7 +62,7 @@ function flag(K,ctx,M){
 }
 // --- watering can: lifted, carried along the front row, set down again ---
 function can(K,ctx,M){
-  const {now,later,shared}=ctx,b=beds[0],home=[3.35,.24,12.72],shape=k=>{const m=later?M.rust:M.pvcBlue;k.lathe(m,0,0,0,[[.001,0],[.1,0],[.105,.01],[.1,.2],[.09,.215],[.06,.22],[.055,.205],[.001,.2]],18);k.tube(m,[[.09,.05,0],[.17,.12,0],[.25,.23,0],[.29,.255,0]],8,t=>.022-.007*t);k.lathe(M.galv,.0,0,0,[[.1025,.15],[.1045,.155],[.1025,.16]],18);k.surf(m,12,2,(u,v)=>{const a=u*TAU,q=.012+.03*v;return[.285+v*.03-Math.cos(a)*q*.35,.255+v*.018+Math.cos(a)*q,Math.sin(a)*q]},true);k.tube(m,Array.from({length:11},(_,i)=>{const a=i/10*Math.PI;return[-.02-Math.sin(a)*.13+.02,.12+.12*Math.cos(a)+.03,0]}),7,.011);k.tube(m,Array.from({length:9},(_,i)=>{const a=i/8*Math.PI;return[Math.cos(a)*.075,.215+Math.sin(a)*.08,0]}),7,.01)}
+  const {now,later,shared}=ctx,b=beds[0],home=[3.35,.24,12.72],shape=piece('can',{0:later?M.rust:M.pvcBlue})
   if(later){const g=holder(ctx,home[0],home[1]+.09,home[2]);g.rotation.set(1.45,.6,0);part(ctx,shape,g);return}
   const g=holder(ctx,...home);part(ctx,shape,g);g.rotation.order='YXZ'
   // time, x, y, z, tilt, flow

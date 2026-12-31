@@ -2,6 +2,7 @@
 import * as T from 'three/webgpu'
 import {paint,label,random} from '../kit.js'
 import {Builder} from './buildings-mesh.js'
+import {stamp} from './tea-carved.js'
 export const mix=(a,b,t)=>a+(b-a)*t
 export const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 // Soft value noise, about 0..1: where a century ate through a surface. Same answer in every module and era.
@@ -29,7 +30,7 @@ export class Kit extends Builder{
   }
   log(m,a,b,r,n=10){const k=this.r()*6;this.tube(m,Array.from({length:5},(_,i)=>{const t=i/4,w=Math.sin(t*5+k)*r*.12;return[mix(a[0],b[0],t),mix(a[1],b[1],t)+w,mix(a[2],b[2],t)+w*.6]}),n,(t,j)=>r*(1.05-.12*t+.05*Math.sin(j*2.1+k)),true)}
   // Rounded lump of stone.
-  rock(m,x,y,z,a,b=a,c=a,n=8){const k=this.r()*9,s=this.r()*3;this.surf(m,n,n>>1,(u,v)=>{const t=-u*Math.PI*2,e=(v-.5)*Math.PI,f=1+.16*Math.sin(t*2+k)+.1*Math.sin(t*3+e*3+k*2),q=Math.cos(e);return[x+Math.cos(t+s)*q*a*f,y+Math.sin(e)*b*(1+.08*Math.sin(t*2+k)),z+Math.sin(t+s)*q*c*f]})}
+  rock(m,x,y,z,a,b=a,c=a){const k=this.r()*9,s=this.r()*3;stamp(this,'pebble'+(k*7|0)%4,m,[x,y,z],[a*1.08,b*1.35,c*1.08],s*2+k)}
   // Old light railway iron.
   iron(m,a,b,k=1){const up=[0,1,0],at=d=>[[a[0],a[1]+d*k,a[2]],[b[0],b[1]+d*k,b[2]]];this.plank(m,...at(.006),.072*k,.012*k,up);this.plank(m,...at(.036),.014*k,.05*k,up);this.plank(m,...at(.069),.038*k,.02*k,up)}
   chain(m,pts,size=.052){ // links along a polyline

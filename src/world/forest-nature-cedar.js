@@ -96,8 +96,9 @@ export function skin(m,sides,rows,P,tint,{across=1,up=y=>y/2.5}={}){
     m.v(p[0],p[1],p[2],n[0]/l,n[1]/l,n[2]/l,s/sides*across,up(p[1],j),c[0],c[1],c[2],0);if(j&&s){const A=o+(j-1)*(sides+1)+s-1,B=A+sides+1;m.i.push(A,B,A+1,A+1,B,B+1)}}
 }
 // Trunk of a cedar of the wood, 30 m high, .46 m thick at the root; its foot spreads into roots, the stem is never quite round.
-export function trunk(v,near){
+export function trunk(v,near,from=0){
   const m=new Mesher(),r=random(90+v*7),q=(a,b)=>a+(b-a)*r(),H=30,R=.46,ph=r()*9,k=4+v%3,lean=[q(-.5,.5),q(-.5,.5)],sides=near?22:9,Y=near?[-.5,-.15,0,.12,.28,.5,.8,1.2,1.8,2.6,3.6,5,7,9.5,13,17,22,30]:[-.6,.05,.5,1.4,5,12,20,30]
+  if(from)Y.splice(0,Y.findIndex(y=>y>from),from) // what lies below is carved: forest-carve.js
   const y=j=>{const i=Math.min(Y.length-2,j|0);return lerp(Y[i],Y[i+1],j-i)},mid=h=>{const t=Math.max(0,h)/H;return[lean[0]*t**1.5+.05*Math.sin(h*.5+ph),lean[1]*t**1.5+.05*Math.cos(h*.43+ph)]}
   const rad=(a,h)=>{const f=Math.exp(-Math.max(0,h+.1)*2.1),w=.5+.5*Math.sin(a*k+ph+.4*Math.sin(a*2+ph));return R*((1-Math.max(0,h)/H*.86)*(1+.045*Math.sin(a*5+ph+h*.12)+.03*Math.sin(a*9-ph))+f*(.22+.85*w**2))}
   skin(m,sides,Y.length-1,(a,j)=>{const h=y(j),c=mid(h),e=rad(a,h);return[c[0]+Math.cos(a)*e,h,c[1]+Math.sin(a)*e]},(a,j,p)=>[lerp(.55,1,smooth(-.1,.9,p[1]))*lerp(1,.8,smooth(9,20,p[1])),clip(.95-p[1]*.16,.12,.95),.5+.2*Math.sin(v*3)],{across:3})

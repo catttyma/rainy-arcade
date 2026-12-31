@@ -1,5 +1,4 @@
 // Scripted checks for the walker, run by ?uitest=1. Failures go to console.error (the shot log lists them).
-import {bodyChecks} from './body-test.js'
 import {bounds,start,street} from '../kit.js'
 import {createGovernor,STEPS} from './quality.js'
 import {createHaptics,createPad,shape} from './gamepad.js'
@@ -54,7 +53,7 @@ export async function run({createMover,gait,nod,world}){
     const cut=[];for(let z=-45;z<=45;z++)if(!reach(a,b,z))cut.push(z)
     check(`world: ${name} is reachable`,!cut.length,`blocked at z ${cut.join(' ')}`)
   }
-  feel({check,near,go,put,gait,nod});bodyChecks(check)
+  feel({check,near,go,put,gait,nod})
   // The bodies of the era on screen exist once the page has started.
   while(!window.__street)await new Promise(r=>setTimeout(r,30))
   const {worlds,shared,actions}=window.__street,later=actions.later,era=later?'later':'now',w=worlds[era]

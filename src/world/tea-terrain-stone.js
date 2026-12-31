@@ -1,6 +1,7 @@
 // Stonework of the hill: single chamfered stones on any plane, the herringbone "horsetail" wall, coursed walls, paving,
 // steps and fractured natural rock. Everything is written into a Builder (buildings-mesh.js), so it bakes to a few draws.
 import {random} from '../kit.js'
+import {stamp} from './tea-carved.js'
 
 export const hash=(i,j,k=0)=>{let h=Math.imul(i|0,374761393)^Math.imul(j|0,668265263)^Math.imul(k|0,1274126177);h=Math.imul(h^h>>>13,1103515245);h=Math.imul(h^h>>>16,2246822519);return((h^h>>>15)>>>0)/4294967296}
 const fade=t=>t*t*(3-2*t)
@@ -172,8 +173,7 @@ export function lattice(B,nu,nv,P,mat,{facet=false,keep}={}){
     const b=B.at(m,a[2]);b.room(4,6);const o=b.n;for(const k of q)b.v(...V[k],...N[k],0,0);b.f(o,o+1,o+2);b.f(o,o+2,o+3)
   }
 }
-// Loose boulder: a fractured ball.
+// Loose boulder: one of four from tools/blender/tea-rock.py, a thinner copy for the small ones.
 export function boulder(B,mats,x,y,z,r,seed,sy=.7){
-  const n=r>.35?14:9,k=r>.35?9:6,h=hash(seed,3)*6.28
-  lattice(B,n,k,(i,j)=>{const a=-(i%n)/n*Math.PI*2+h,e=j/k*Math.PI,s=Math.sin(e),c=-Math.cos(e),X=Math.cos(a)*s,Z=Math.sin(a)*s,q=r*(1+crag(X*r+seed*3.1,c*r,Z*r,r*.75,seed)*.42);return[x+X*q,y+c*q*sy,z+Z*q]},(a,b,c)=>pick(mats,hash(seed,1)*.999),{facet:true})
+  const k=(seed+(r*97|0))%4,q=.88+hash(seed,5)*.3;stamp(B,(r>.3?'rock':'pebble')+k,pick(mats,hash(seed,1)*.999),[x,y+r*(sy-.62)*.3,z],[r*q*1.06,r*sy*1.3,r*1.06/q],hash(seed,3)*6.28,(hash(seed,4)-.5)*.5)
 }

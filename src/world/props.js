@@ -9,6 +9,8 @@ import {network,acProto,airCon,mirror,hydrant,postboxes,utilityBox,barrelProto,O
 import {vending,bins,crateProto,CRATE,BOTTLE,plantProto,plantSwap,umbrellaProto,umbrellaStand,FABRIC,broom,altar} from './props_small.js'
 import {cat} from './props_cat.js'
 import {bays} from './buildings-street.js'
+import {fruits} from './shopsGoods.js'
+import {pick,put} from './street-carved.js'
 import {breeze} from './breeze.js'
 
 // Where steam rises in the living era: two fryer wells and the food case. Filled by build().
@@ -16,6 +18,17 @@ export const steamPoints=[]
 
 // Stalls left empty, by row of `bays`; then the ones on the red line: [side, x, z, turned along the kerb].
 const vacant=[[2],[1],[3],[1,5],[2],[3],[],[1]],onRed=[[-1,3.2,22.4,1],[-1,2.98,28.9,0],[1,2.98,-16.2,0],[1,3.2,-20.1,1]]
+
+// Fruit of the two fruit shops: part of the model, its height above the crate, colours of paint, mask a and mask b.
+const FRUIT={orange:[0,0,0xe5811c,0xc9640c,0x55702a],apple:[1,0,0xa3171c,0xc9603a,0x8a7a30],guava:[2,0,0x8dba48,0xb4cf6e,0x5e8a2c],melon:[3,0,0x3c8a3a,0x123a1a,0xb9a94e],dragon:[4,0,0xcf2868,0x86b444,0xa81c58],mango:[5,0,0xefa328,0xcf4128,0x4a3a1e],banana:[6,0,0xefc52c,0x4a3a1a,0xa9ad3c],pine:[7,0,0xb87a22,0x7d5318,0x7f8a34],waxapple:[9,0,0xa81428,0x4f1018,0xd8606a],papaya:[10,0,0x6f9a3c,0xe59a2c,0x4a5a26]}
+const fruitPaint=new Map()
+function layFruit(root){
+  for(const{k,m,x,y,z,low,ry}of fruits.splice(0)){
+    const[id,h,c,a,b]=FRUIT[k],lean=low?20:0;if(!fruitPaint.has(k))fruitPaint.set(k,[paint(c,.42),paint(0x4d8a3a,.6)]);const[skin,crown]=fruitPaint.get(k)
+    const g=new T.Group();g.applyMatrix4(m);root.add(g);const tilt=/orange|apple|guava|mango/.test(k)?.3:0,at=[x,y+h,z+(k==='banana'?.05:0),tilt*Math.sin(ry*7),ry,tilt*Math.cos(ry*5)]
+    put(g,pick('street-fruit',id+lean,skin,a,b),...at);if(k==='pine')put(g,pick('street-fruit',8+lean,crown,0x7fae52,0x3a5f2a),...at)
+  }
+}
 
 export async function build(ctx){
   const {root,now,later}=ctx,air=breeze(ctx),r=random(2026),p=scooterProtos(),pl=plates()
@@ -36,7 +49,7 @@ export async function build(ctx){
         const w=livery(color,plate);stamp(root,p[type+(hero?z>15.5&&k%2?'':'Mid':z>8&&z<22?'Lo':'Far')],{...o,swap:w})
         const extra=n%7,g=group(root);g.position.set(o.x,o.y,o.z);g.rotation.set(o.rx,o.ry,0,'YXZ')
         if(s.cat)cats.push([g,retro])
-        else if(extra===1||extra===4)stamp(g,p.helmet,{x:(extra===1?1:-1)*.3,y:retro?1.27:1.235,z:-.43,ry:e[4]*2-1,rz:(extra===1?-1:1)*.2,rx:.12,swap:livery([[0xe8e6df,0xa3161b],[0x1d2023,0xd0b13a],[0xb8323a,0xe9e6df],[0x4f86a8,0xe9e6df]][n%4],plate)})
+        else if(extra===1||extra===4)stamp(g,z>5&&z<24?p.helmet:p.helmetFar,{x:(extra===1?1:-1)*.3,y:retro?1.27:1.235,z:-.43,ry:e[4]*2-1,rz:(extra===1?-1:1)*.2,rx:.12,swap:livery([[0xe8e6df,0xa3161b],[0x1d2023,0xd0b13a],[0xb8323a,0xe9e6df],[0x4f86a8,0xe9e6df]][n%4],plate)})
         else if(extra===3)air.add(stamp(g,n%2?p.poncho:p.poncho2,{swap:livery([[0xd9b32a,0xb08a1a],[0x3f7fb5,0x2a5b88],[0xc96a86,0x9b4660]][Math.floor(e[4]*3)],plate)}),.13,{cloth:true,mirror:false})
       }else{
         const free=d=>!left.some(m=>m!==s&&(m.z-z)*d>0&&Math.abs(m.z-z)<1.5),d=along||hero?0:free(-side)?-side:free(side)?side:0,fall=d&&n%3!==1?d*side*-1.22:0
@@ -64,6 +77,8 @@ export async function build(ctx){
   // Delivery truck on the far kerb.
   const tp=truck();stamp(root,later?truckWreck(tp):tp,{x:-2.98,y:later?-.1:0,z:-5,ry:Math.PI-.03,rz:later?.05:0,swap:new Map([[CAB,later?paint(0x65788a,.88):paint(0x2b62a6,.3,.12)]])});ctx.block(-2.98,-5,1.75,4.2);ctx.solid(-2.98,.9,-5,1.4,1.5,3.8)
   const bike=detail(.8,bicycle);[[-4.78,10.9,.05,0x7a2430],[4.8,-14,3.2,0x2d5c52],[-4.75,-31.9,.1,0x30435c],[4.78,25.9,3.1,0xb9b4a4]].forEach(([x,z,ry,col],i)=>{stamp(root,bike,{x,y:later&&i%2?.32:.15,z,ry,rz:later?(i%2?1.42:.2):.09*Math.sign(-x)*(ry>1?-1:1),swap:new Map([[FRAME,later?paint(0x6b4029,.92,.1,{finish:'rust'}):paint(col,.35,.2)]])});ctx.block(x,z,.5,1.6)})
+
+  layFruit(root)
 
   // Services.
   network(root,ctx,[[3.72,-37.4],[-3.72,-27.6],[3.72,-17.4],[-3.72,-8.4],[3.72,1.2],[-3.72,11.7],[3.72,22.9],[-3.72,31.4],[3.72,41.6]])

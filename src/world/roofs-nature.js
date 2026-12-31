@@ -11,6 +11,7 @@ import {feet,garden,lerp,materials,place,tau} from './tea-nature-parts.js'
 import {spray,trunk} from './plants-wood.js'
 import {hazed,n4} from './roofs-city-air.js'
 import {near} from './roofs-city.js'
+import {put as stand} from './roofs-carved.js'
 import {flower,veg} from './roofs-nature-herbs.js'
 
 // Trodden ways through the meadow: height, then x, z pairs.
@@ -38,10 +39,17 @@ export async function build(ctx){
 const show=({ctx,mats},geo,items,name)=>{const o=scatter(ctx.scene,geo,mats.leaf,items,{cast:true,reflect:false,name});if(o)o.userData.dynamic=true;return o}
 
 // ---------------------------------------------------------------- 2026
+// Boxes within reach show the full plants, the others a light form of the same.
+function twin(env,near,far,items,name,reach=2.2){
+  const both=[show(env,near,items,name),show(env,far,items,name+' far')],all=both[0].instanceMatrix.array.slice(),hue=both[0].instanceColor.array.slice(),is=new Uint8Array(items.length),{camera}=env.ctx;for(const m of both){m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor.setUsage(T.DynamicDrawUsage)}
+  let px=1e9,pz=1e9;env.ctx.update(()=>{const {x,z}=camera.position;if(Math.hypot(x-px,z-pz)<.25)return;px=x;pz=z;const n=[0,0]
+    for(let i=0;i<is.length;i++){const o=i*16,d=Math.hypot(all[o+12]-x,all[o+14]-z);is[i]=d<reach*(is[i]?1.12:1)?1:0;const w=is[i]?0:1,m=both[w],k=n[w]++;m.instanceMatrix.array.set(all.subarray(o,o+16),k*16);m.instanceColor.array.set(hue.subarray(i*3,i*3+3),k*3)}
+    both.forEach((m,w)=>{if(!n[w]){m.instanceMatrix.array.fill(0,0,16);n[w]=1}m.count=n[w];m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true})})
+}
 function vegetables(env){
   const {R,r}=env,rows=[['onion','choy','lettuce','choy'],['tomato','yam','chilli','choy','onion','yam','tomato','lettuce','choy']],bin={}
   for(const [x,y,z,k,,j] of boxes){const kind=rows[k][j%rows[k].length];if(r()<.06)continue;const s=R(.88,1.08);(bin[kind]??=[]).push({m:place(x+R(-.02,.02),y,z,(r()<.5?0:Math.PI)+R(-.08,.08),s,s*R(.9,1.1)),c:[2.7,2.7,2.5].map(v=>v*R(.85,1.15))})}
-  for(const k in bin)show(env,veg(k),bin[k],k)
+  for(const k in bin)bin[k].length&&/choy|lettuce|tomato/.test(k)?twin(env,veg(k),veg(k,true),bin[k],k):show(env,veg(k),bin[k],k)
 }
 // Two tin lamps on canes between the boxes, for whoever waters at night.
 function lanterns({ctx}){
@@ -49,8 +57,8 @@ function lanterns({ctx}){
   for(const [x,z] of[[4.23,13.5],[9.63,12.25]]){mesh(ctx.root,new T.CylinderGeometry(.011,.014,1.62,8),cane,x,.24+.81,z);mesh(ctx.root,new T.CylinderGeometry(.03,.17,.10,18,1,true),tin,x,1.86,z);mesh(ctx.root,new T.SphereGeometry(.035,14,10),bulb,x,1.80,z);ctx.lamp(x,1.72,z,0xffb468,.32,{range:5.5})}
 }
 function pots({ctx,put,R}){
-  const clay=[0x8a4a30,0x5f5c55,0x9a8c74,0x3f5058,0xb8b2a2].map(c=>paint(c,.6,0,{finish:'plaster'})),soil=paint(0x1a130d,.95)
-  const pot=(x,y,z,s,k,v,q,m)=>{const h=.30*s;mesh(ctx.root,new T.CylinderGeometry(.165*s,.12*s,h,16),clay[m],x,y+h/2,z);mesh(ctx.root,new T.TorusGeometry(.163*s,.016*s,6,18),clay[m],x,y+h,z,Math.PI/2);mesh(ctx.root,new T.CylinderGeometry(.15*s,.15*s,.02,14),soil,x,y+h-.02,z)
+  const clay=[0x8a4a30,0x5f5c55,0x9a8c74,0x3f5058,0xb8b2a2].map(c=>paint(c,.6,0,{finish:'concrete'})),soil=paint(0x1a130d,.95)
+  const pot=(x,y,z,s,k,v,q,m)=>{const h=.30*s;stand(ctx.root,'pot-'+'acbbc'[m],{0:clay[m],1:soil,2:clay[m]},x,y,z,{ry:x*3+z,s})
     for(const [kk,vv,qq] of Array.isArray(k)?k:[[k,v,q]])put(kk,vv,x,y+h-(kk==='drape'?-.28*s:.02),z,qq,{c:[2.2,2.2,2.2].map(c=>c*R(.8,1.1))})
     ctx.obstacles.push([x-.16*s,z-.16*s,x+.16*s,z+.16*s,y,y+.9])}
   const {a,b,c,d}=level

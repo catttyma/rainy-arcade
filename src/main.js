@@ -61,7 +61,7 @@ async function boot(){
     if(only&&!here.tea&&!only.includes('buildings')){const c=paint(0x6b6b6b,.8);box(root,c,0,-.05,0,8,.1,100);for(const s of[-1,1])box(root,c,s*5.75,.075,0,3.5,.15,100)}
     for(const [n,build] of list){const m0=performance.now();if(build)await build(ctx);timings.push(era[0]+':'+n+' '+(performance.now()-m0|0));ui.progress(5+(++step)*5,n);await pause()}
     if(here.tea)await ground.exits(ctx)
-    else ctx.use({id:'climb',zone:[-4,43.4,4,46.1,0],label:ui.text('climb'),act:()=>shared.leave('tea')})
+    else ctx.use({id:'climb',zone:[-4,43.4,4,46.1,0],label:ui.text('climb'),act:()=>ui.choose()})
     mark=performance.now();w.physics.settle(w);lap(era[0]+':physics')
     const materials=createMaterials(era)
     await bake(root,materials);lap(era[0]+':bake');await pause()
@@ -74,7 +74,7 @@ async function boot(){
   const world=()=>worlds[age<.5?'now':'later'],climber=here.tea?climb.createClimber(world,here.start):null
   let use=null
   shared.leave=id=>{ui.leave?.();setTimeout(()=>goTo(id,later),650)}
-  const player=createPlayer({canvas,camera,get obstacles(){return world().obstacles},climber,knock:()=>world().physics.knock(),jolted:k=>pulse('bump',k),use:()=>use?.fire(),ui,audio,actions,footfall:e=>shared.onStep?.[later?'later':'now']?.(e)})
+  const player=createPlayer({canvas,camera,get obstacles(){return world().obstacles},climber,use:()=>use?.fire(),ui,audio,actions,footfall:e=>shared.onStep?.[later?'later':'now']?.(e)})
   const pulse=createHaptics({input:()=>ui.device,pad:player.pad})
   shared.walker=player.mover;shared.audio={...audio,use(kind,o){audio.use(kind,o);if(kind==='bell')pulse('bell',o.force)}}
   use=createUse({camera,ui,mover:player.mover,world});ui.onUse=()=>use.fire();ui.onUsed=()=>pulse('use');player.ahead=use.ahead

@@ -5,8 +5,7 @@
 --t:max(22px,env(safe-area-inset-top));--r:max(24px,env(safe-area-inset-right));--b:max(22px,env(safe-area-inset-bottom));--l:max(24px,env(safe-area-inset-left))}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--white);font-family:var(--zh);overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:grab}
-#view:active{cursor:grabbing}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:default}
 #ui{position:fixed;inset:0;pointer-events:none}
 button,select{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
@@ -105,6 +104,18 @@ html:lang(zh-Hant) .intro h1{position:absolute;width:1px;height:1px;overflow:hid
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #cut{position:absolute;inset:0;background:#05070b;opacity:0}
 #cut.on{animation:cut .55s ease-out}@keyframes cut{0%,18%{opacity:1}100%{opacity:0}}
+
+/* The signpost at the temple */
+#signpost{position:absolute;inset:0;z-index:3;display:grid;place-items:center;overflow:auto;padding:20px;pointer-events:auto;background:#05070b99}
+#signpost section{width:min(420px,100%);display:grid;gap:10px;justify-items:stretch}
+#signpost h2{font-size:21px;letter-spacing:.1em;text-align:center;margin-bottom:4px;text-shadow:0 1px 4px #000}
+.road{display:grid;grid-template-columns:34px 1fr;column-gap:14px;align-items:center;text-align:left;padding:11px 24px}
+.road kbd{grid-row:1/3;font:700 18px/34px var(--sign);text-align:center;background:var(--white);color:var(--blue);border-radius:3px}
+.road b{font-size:19px;letter-spacing:.1em}.road span{font-size:13px}
+.road:is(:hover,:focus){--c:var(--green)}.road:is(:hover,:focus) kbd{color:var(--green)}
+#signpost .tool{justify-self:center;display:flex;gap:8px;align-items:center;padding:0 16px;margin-top:4px}
+#ui.choosing .hud{opacity:0;visibility:hidden;transition-duration:.15s}#ui.choosing #use{display:none}
+.touch .road kbd{visibility:visible}
 
 /* Photo mode */
 #photo{position:absolute;inset:0;display:none}

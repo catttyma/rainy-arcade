@@ -1,6 +1,7 @@
 // Shops: parts shared by the rooms. Local space of a lot: x right as seen from the street, y up,
 // z = 0 at the shopfront plane, negative inside (to -2.95), positive towards the road.
 import * as T from 'three/webgpu'
+import {fruits} from './shopsGoods.js'
 export const FL=.158,TOP=2.68,X=2.34,Z=-2.9,TAU=Math.PI*2
 
 export function shell(S,{wall=0xd8d3c4,side=wall,floor=0xb9b2a2,ffin='terrazzo',wfin='plain',ceil=0xcfccc2,tubes=2,color=0xfff0d8,power=1.5,warm=0xfff3df,rough=.6}={}){
@@ -89,7 +90,7 @@ export function clawMachine(S,x,z,ry,i){
   },0,S.later&&S.d()<.35?(S.d()-.5)*.5:0)
 }
 export function crate(S,x,y,z,w,d,h,c){const {b,M}=S,m=M(c,.7);b.at(x,y,z,0,()=>{b.box(m,0,.012,0,w,.02,d);for(const s of[-1,1]){for(let k=0;k<3;k++){b.box(m,0,.04+k*h/3,s*d/2,w,h/4.6,.015);b.box(m,s*w/2,.04+k*h/3,0,.015,h/4.6,d)}for(const t of[-1,1])b.box(m,s*w/2,h/2,t*d/2,.03,h,.03)}})}
-export function fruitOf(S,k,x,y,z,low){const {b,M,r}=S,f=S.g.fruit[k],R={orange:.042,apple:.042,guava:.047,melon:.14,dragon:.055,mango:.05,pine:.065,waxapple:.032,papaya:.07}[k]||.04
+export function fruitOf(S,k,x,y,z,low){const {b,M,r}=S;if(!S.later){fruits.push({k,m:b.m.clone(),x,y,z,low:low||!S.near,ry:k==='banana'||k==='pine'?0:r()*6});return}const f=S.g.fruit[k],R={orange:.042,apple:.042,guava:.047,melon:.14,dragon:.055,mango:.05,pine:.065,waxapple:.032,papaya:.07}[k]||.04
   if(k==='banana'){for(let i=0;i<5;i++){const g=(i-2)*.17;b.tube(f,[[x+g*.18,y+.09,z],[x+g*.42,y+.04,z+.06],[x+g*.52,y+.035,z+.13],[x+g*.42,y+.07,z+.18]],.017,5,5)}return}
   if(k==='pine'){b.cyl(f,x,y,z,x,y+.17,z,R*.9,9,R*.8);for(let i=0;i<7;i++){const g=i*TAU/7;b.cyl(M(0x4d8a3a,.6),x,y+.16,z,x+.07*Math.cos(g),y+.29,z+.07*Math.sin(g),.018,4,.001,false)}return}
   const ry=k==='papaya'?1.5:k==='mango'?1.2:.94;b.ball(f,x,y+R*ry,z,R,R*ry,R,k==='melon'?12:low?5:8,k==='melon'?8:low?4:5,r()*6)

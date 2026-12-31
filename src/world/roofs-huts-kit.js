@@ -35,7 +35,7 @@ export class Kit extends Builder{
     out.push(pts.at(-1));this.tube(m,out,n,r,true)
   }
   // Flat blot lying on a floor.
-  blob(m,x,y,z,rx,rz,seed=1,n=14){this.fan(m,Array.from({length:n},(_,i)=>{const a=-i/n*TAU,k=.72+.5*blot(seed+Math.cos(a)*1.4,seed*1.7+Math.sin(a)*1.4);return[x+Math.cos(a)*rx*k,y,z+Math.sin(a)*rz*k]}))}
+  blob(m,x,y,z,rx,rz,seed=1,n=40){this.fan(m,Array.from({length:n},(_,i)=>{const a=-i/n*TAU,k=.72+.5*blot(seed+Math.cos(a)*1.4,seed*1.7+Math.sin(a)*1.4);return[x+Math.cos(a)*rx*k,y,z+Math.sin(a)*rz*k]}))}
   // Corrugated sheet as real waves: origin corner, u across the waves, v along them.
   sheet(m,o,u,v,{wave=.076,amp=.012,nv=1,bend=0}={}){
     const L=Math.hypot(...u),n=Math.max(4,Math.round(L/wave*4)),c=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],k=Math.hypot(...c)

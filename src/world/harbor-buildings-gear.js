@@ -6,6 +6,7 @@ import {hash} from './tea-terrain-stone.js'
 import {TAU,lathe} from './props_lib.js'
 import {clamp,fuse,holder,part,pendulum} from './tea-props-kit.js'
 import {hangNet,heap} from './harbor-buildings-nets.js'
+import {coil as laid,dressed} from './harbor-carved.js'
 import {squids} from './harbor-buildings-squid.js'
 
 export function gear(K,ctx,M){lampPosts(K,ctx,M);crane(K,ctx,M);fogBell(K,ctx,M);yard(K,ctx,M);squids(K,ctx,M)}
@@ -59,10 +60,10 @@ function crane(K,ctx,M){
 
 // Fog bell in a timber frame at the end of the pier.
 function fogBell(K,ctx,M){
-  const {now,later,shared}=ctx,{x,y,z}=B,f=1.6,bronze=paint(later?0x5b8a77:0x8a6a35,later?.8:.36,later?.3:.85),dark=paint(later?0x3f5f52:0x4a3820,.5,.7),rope=paint(later?0x8a8370:0xa08a5c,.95),iron=paint(0x34383a,.6,.5)
+  const {now,later,shared}=ctx,{x,y,z}=B,f=1.6,bronze=paint(later?0x5b8a77:0x8a6a35,later?.8:.36,later?.3:.85),rope=paint(later?0x8a8370:0xa08a5c,.95),iron=paint(0x34383a,.6,.5)
   for(const s of [-1,1]){K.plank(M.wood,[x,f-.1,z+s*.62],[x,y+.62,z+s*.48],.15,.15,[1,0,0]);for(const t of [-1,1])K.plank(M.wood,[x+t*.42,f,z+s*.62],[x+t*.05,f+1.0,z+s*.55],.07,.08,[0,0,1]);ctx.obstacles.push([x-.13,z+s*.58-.12,x+.13,z+s*.58+.12,f,f+2.4])}
   K.plank(M.wood,[x,y+.56,z-.72],[x,y+.56,z+.72],.17,.17);for(const s of [-1,1])K.plank(M.sheet,[x+s*.17,y+.74,z-.82],[x+s*.17,y+.74,z+.82],.4,.02,[s*.5,1,0]);K.tube(M.iron,[[x,y+.47,z-.05],[x,y+.38,z-.05],[x,y+.36,z],[x,y+.38,z+.05],[x,y+.47,z+.05]],7,.015)
-  const g=holder(ctx,x,y+.37,z),bell=part(ctx,fuse(o=>{const p=[[.0,0],[.07,0],[.1,-.02],[.125,-.07],[.135,-.2],[.155,-.32],[.205,-.42],[.225,-.46],[.215,-.475],[.19,-.46],[.14,-.32],[.115,-.1],[0,-.06]];const l=mesh(o,lathe([...p].reverse(),34),bronze);void l;for(const [r,h] of [[.139,-.18],[.142,-.21],[.212,-.43]])mesh(o,new T.TorusGeometry(r,.006,5,34),bronze,0,h,0,Math.PI/2);tube(o,dark,[[0,0,-.05],[0,.06,-.04],[0,.075,0],[0,.06,.04],[0,0,.05]],.015,12,7)}),g),cl=holder(ctx,x,y+.29,z)
+  const g=holder(ctx,x,y+.37,z),bell=part(ctx,dressed('bell',{color:bronze.color,rough:bronze.roughness,metal:bronze.metalness}),g),cl=holder(ctx,x,y+.29,z)
   const clap=part(ctx,fuse(o=>{rod(o,iron,0,0,0,0,-.36,0,.01,7);ball(o,iron,0,-.38,0,.038,.045,.038);tube(o,rope,[[0,-.42,0],[.01,-.6,.01],[0,-.82,-.01],[.012,-1.0,0]],.012,14,6);ball(o,rope,.012,-1.02,0,.028,.036,.028)}),cl)
   const b={a:0,v:0},c={a:0,v:0},o={a:0,v:0};let said=9
   const strike=k=>{if(said<.35)return;said=0;shared.audio?.use('fogbell',{x,y,z,force:k,on:true})}
@@ -80,7 +81,7 @@ function fogBell(K,ctx,M){
 // Heaps, coils and pots against the walls, never in the way.
 function yard(K,ctx,M){
   const {later}=ctx,r=random(33),rope=[paint(later?0x8f866e:0xa58f60,.95),paint(later?0x707a70:0x35656a,.9),paint(later?0x8a7a66:0xb05a2c,.9)]
-  const coil=(x,y,z,R,h,m)=>{for(let k=0;k<h;k++)K.tube(m,Array.from({length:27},(_,i)=>{const a=i/26*TAU,q=R*(1-.035*Math.sin(k*2+i*.5)-k*.012);return[x+Math.cos(a)*q+Math.sin(k*3)*.012,y+.026+k*.045,z+Math.sin(a)*q]}),7,.025);K.tube(m,[[x+R,y+.03,z],[x+R+.2,y+.025,z+.12],[x+R+.3,y+.025,z+.4],[x+R+.12,y+.025,z+.62]],7,.024)}
+  let turns=0;const coil=(x,y,z,R,h,m)=>laid(ctx.root,m,x,y,z,turns++,R)
   coil(-1.75,1.6,18.6,.27,5,rope[0]);coil(3.1,1.6,12.95,.24,4,rope[1]);coil(-7.1,1.6,22.35,.22,4,rope[2]);coil(9.3,1.6,13.0,.25,5,rope[0]);coil(-9.2,4,2.5,.22,4,rope[1])
   heap(ctx,-14.9,1.6,18,.72,1.25,.62,{seed:3});heap(ctx,-8.4,1.6,8.75,1.35,.62,.55,{seed:5,color:0x6b4a2c});heap(ctx,-4.7,1.6,8.7,1.0,.55,.42,{seed:8,color:0x2d5f73});heap(ctx,-13.9,4,1.9,.8,.9,.5,{seed:9})
   ctx.obstacles.push([-15.5,16.95,-14.3,19.05,1.6,2.1],[-9.6,8,-7.2,9.2,1.6,2.05],[-5.6,8,-3.8,9.1,1.6,2],[-14.6,1.2,-13.2,2.7,4,4.5])

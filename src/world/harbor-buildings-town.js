@@ -6,6 +6,7 @@ import {ice,nets as S} from './harbor-plan.js'
 import {deeds} from '../deeds.js'
 import {hangNet} from './harbor-buildings-nets.js'
 import {fuse,holder,part} from './tea-props-kit.js'
+import {coil as laid} from './harbor-carved.js'
 import {box,rod} from '../kit.js'
 
 // Low gable roof of lapped tile courses, weighted with stones against the wind. axis: along which the ridge runs.
@@ -107,7 +108,7 @@ function shed(K,ctx,M){
   const bx=-9.75,bz=z0+.55;K.plank(M.boards,[bx-.95,y+.86,bz],[bx+.95,y+.86,bz],.62,.06);for(const s of [-1,1])for(const t of [-1,1])K.plank(M.beam,[bx+s*.82,y,bz+t*.22],[bx+s*.82,y+.84,bz+t*.22],.07,.07,[1,0,0]);ctx.obstacles.push([bx-.95,z0,bx+.95,bz+.32,y,y+.9])
   for(const v of [5.35,5.8]){K.plank(M.boards,[-14.6,v,z0+.28],[-12.9,v,z0+.28],.32,.035)}
   const gl=[0x4d8a78,0x3b6f8a,0xa8853f,0x7da39a].map(c=>paint(later?0x8c9a88:c,.08,0,{glow:now?.05:0}));for(let i=0;i<9;i++){if(later&&i%3===1)continue;const q=.075+r()*.045,v=i%2?5.37:5.82;K.ball(gl[i%4],-14.45+i*.18,v+q,z0+.27,q,q,q,16,10)}
-  const rope=[paint(later?0x8f866e:0xa58f60,.95),paint(later?0x707a70:0x3f6b68,.9)],coil=(x,z,R,h,m)=>{for(let k=0;k<h;k++)K.tube(m,Array.from({length:25},(_,i)=>{const a=i/24*6.283,q=R*(1-.04*Math.sin(k*2+i*.5));return[x+Math.cos(a)*q,y+.03+k*.042,z+Math.sin(a)*q]}),6,.024)}
+  const rope=[paint(later?0x8f866e:0xa58f60,.95),paint(later?0x707a70:0x3f6b68,.9)],coil=(x,z,R,h,m)=>laid(ctx.root,m,x,y,z,h,R)
   coil(-14.4,-2.9,.24,7,rope[0]);coil(-14.35,-2.3,.19,5,rope[1]);ctx.obstacles.push([-14.75,-3.2,-14.05,-2.05,y,y+.35])
   for(let i=0;i<5;i++)K.rod(i%2?M.beam:rope[0],x1-.35-i*.11,y,z0+.35+i*.05,x1-.25-i*.13,6.5,z0+.16,.022,7)
   hangNet(ctx,[[-12.75,6.25,-3.5],[-10.9,6.25,-3.45]],2.0,{seed:1,wind:.12});hangNet(ctx,[[-14.7,6.2,-1.35],[-13.1,6.2,-1.3]],1.5,{seed:2,wind:.12})

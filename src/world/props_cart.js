@@ -3,28 +3,28 @@ import * as T from 'three/webgpu'
 import {ball,box,drawText,drawVertical,glass,group,label,mesh,paint,random,sheet} from '../kit.js'
 import {TAU,circle,decay,extrude,lathe,lerp,noise,proto,rod,slab,surf,tube} from './props_lib.js'
 
+import {part,pick,put} from './street-carved.js'
+
 const inox=paint(0xb4babd,.3,.35),inoxDark=paint(0x868d90,.42,.35),pipe=paint(0x959c9e,.38,.4),black=paint(0x1c1c1d,.7),redP=paint(0xb3201c,.42),white=paint(0xece8dc,.6),wood=paint(0x8b5e36,.7,0,{finish:'wood'}),
   oil=paint(0x6b3a0c,.06,.1),bulb=paint(0xffd59a,.3,0,{glow:7}),socket=paint(0x222222,.6),gas=paint(0x8c9298,.45,.35),gasRed=paint(0xa62a20,.5),rubber=paint(0x151515,.85),orangeHose=paint(0xd0641c,.5)
 const crust=[paint(0xa8641f,.75),paint(0xc07c2a,.78),paint(0x8a4a16,.75)],sausage=paint(0x8f2d18,.35),tofu=paint(0xd6ad62,.7),tempura=paint(0xc58d4c,.55),greens=[paint(0x3f7a2c,.6),paint(0x2c5c22,.6)],corn=paint(0xe6b52c,.45),squid=paint(0xc98a72,.45),mushroom=paint(0xd9c3a0,.6),blood=paint(0x2c1a1c,.5),egg=paint(0x7d4a24,.35),radish=paint(0xeadfc8,.5)
 
-function lump(seed,r){ // battered chicken
-  const g=new T.IcosahedronGeometry(r,1),a=g.attributes.position
-  for(let i=0;i<a.count;i++){const x=a.getX(i)/r,y=a.getY(i)/r,z=a.getZ(i)/r,k=.72+.55*noise(x*2.1+seed,y*2.1+7,z*2.1);a.setXYZ(i,a.getX(i)*k*1.15,a.getY(i)*k*.8,a.getZ(i)*k)}
-  g.computeVertexNormals();return g
-}
-const lumps=[1,5,9,14].map(s=>lump(s,.021)),fleck=new T.IcosahedronGeometry(.021,0)
+// Carved food (tools/blender/street-food.py): part number and the colours its masks mix.
+const F=(id,of,a,b)=>pick('street-fried',id,of,a,b),fleck=new T.IcosahedronGeometry(.021,0)
+const chicken=(i,c)=>F(i%4,crust[c%3],[0xc98a35,0xd69a44,0xa9641f][c%3],0xdcae62)
+const skip=(r,n)=>{while(n-->0)r()} // random numbers an earlier shape used up: what comes after keeps its place
 function pile(g,x,y,z,w,d,n,rnd,make){for(let i=0;i<n;i++){const u=rnd()-.5,v=rnd()-.5,h=(1-Math.max(Math.abs(u),Math.abs(v))*1.7)*.05*rnd();make(g,x+u*w,y+.012+h,z+v*d,rnd,i)}}
 const foods=[
-  (g,x,y,z,r,i)=>mesh(g,lumps[i%4],crust[i%3],x,y,z,r()*6,r()*6,r()*6),
-  (g,x,y,z,r)=>{const a=(r()-.5)*.5;rod(g,sausage,x-.045,y,z-a*.04,x+.045,y+.004,z+a*.04,.012,8);for(const s of[-1,1])mesh(g,lumps[0],sausage,x+s*.043,y+(s>0?.004:0),z+s*a*.04).scale.setScalar(.6)},
-  (g,x,y,z,r)=>slab(g,tofu,x,y,z,.045,.02,.045,.005,r()*.3,r()*3,r()*.3),
-  (g,x,y,z,r)=>rod(g,tempura,x-.03,y,z-(r()-.5)*.04,x+.03,y,z+(r()-.5)*.04,.011,6),
-  (g,x,y,z,r,i)=>{rod(g,greens[0],x,y-.01,z,x+.01,y+.02,z+.01,.006,5);for(let k=0;k<4;k++)mesh(g,lumps[(i+k)%4],greens[k%2],x+(r()-.5)*.028,y+.02+r()*.008,z+(r()-.5)*.028,r()*6,r()*6)},
-  (g,x,y,z,r)=>{const a=(r()-.5);rod(g,corn,x-.035,y+.004,z-a*.03,x+.035,y+.004,z+a*.03,.021,9);rod(g,radish,x-.0365,y+.004,z-a*.0305,x+.0365,y+.004,z+a*.0305,.009,6)},
-  (g,x,y,z,r)=>{mesh(g,new T.TorusGeometry(.017,.0065,5,10),squid,x,y,z,1.2+r()*.7,0,r()*3).scale.z=1.3},
-  (g,x,y,z,r)=>{slab(g,blood,x,y,z,.05,.018,.06,.003,r()*.2,(r()-.5)*.5);rod(g,wood,x,y,z,x,y+.004,z+.09,.0017,4)},
-  (g,x,y,z)=>ball(g,egg,x,y+.006,z,.02,.018,.024),
-  (g,x,y,z)=>{ball(g,mushroom,x,y+.01,z,.021,.012,.021);rod(g,radish,x,y-.012,z,x,y+.008,z,.006,6)},
+  (g,x,y,z,r,i)=>put(g,chicken(i,i),x,y,z,r()*6,r()*6,r()*6),
+  (g,x,y,z,r)=>{const a=(r()-.5)*.5;put(g,F(4,sausage,0xc46a3a,0x5a1a0e),x,y+.001,z,0,-Math.atan(a*.9),0)},
+  (g,x,y,z,r)=>put(g,F(5,tofu,0xb07c32,0x9a5f22),x,y,z,r()*.3,r()*3,r()*.3),
+  (g,x,y,z,r)=>put(g,F(6,tempura,0xa9682c,0xd9a868),x,y,z,z*40,-(r()+r()-1)*.4,0),
+  (g,x,y,z,r,i)=>{const a=r()*6;skip(r,19);put(g,F(7,greens[1],0x9dbb6a,0x4c8a30),x,y+.012,z,.5*Math.sin(a*5),a,.5*Math.cos(a*3))},
+  (g,x,y,z,r)=>{const a=(r()-.5);put(g,F(8,corn,0xefe3b4,0xd38f1c),x,y+.004,z,0,-Math.atan(a*.86),0)},
+  (g,x,y,z,r)=>{put(g,F(9,squid,0xe0b070),x,y,z,1.2+r()*.7-Math.PI/2,0,r()*3)},
+  (g,x,y,z,r)=>{put(g,F(10,blood,0x6a4a48,0xa98a5c),x,y,z,r()*.2,(r()-.5)*.5);rod(g,wood,x,y,z,x,y+.004,z+.09,.0017,4)},
+  (g,x,y,z)=>put(g,F(11,egg),x,y+.006,z,0,x*70,0),
+  (g,x,y,z)=>put(g,F(12,mushroom,0xf1e6cd),x,y+.01,z,.3*Math.sin(x*90),z*50,.3*Math.sin(z*70)),
 ]
 const names=['鹽酥雞','香腸','豆腐','甜不辣','花椰菜','玉米','魷魚圈','米血糕','滷蛋','香菇'],price=[70,35,20,30,40,40,60,20,15,40]
 const signs={}
@@ -120,10 +120,9 @@ export function cart(root,ctx,{x,z,ry=0},air){
   return{steam:[w(fx-.155,cy+.25,0),w(fx+.155,cy+.36,.02),w(cx,cy+ch,.1)]}
 }
 function extrudeSide(d,h){const g=new T.ShapeGeometry(new T.Shape([[-d/2,0],[d/2,0],[d/2,h],[d/2-.28,h],[-d/2,h*.64]].map(a=>new T.Vector2(...a))));g.rotateY(Math.PI/2);return g}
+const brass=paint(0xb08a45,.4,.7)
 export function gasBottle(g,x,z,mat,old=false){
-  const q=group(g,x,0,z);mesh(q,lathe([[0,.03],[.12,.035],[.158,.075],[.165,.14],[.165,.62],[.155,.71],[.11,.78],[.045,.805],[0,.806]],24),mat);mesh(q,lathe([[.13,0],[.142,0],[.142,.07],[.13,.07]],20),mat)
-  mesh(q,surf((u,v)=>{const a=.5+u*5.2;return[.105*Math.sin(a),.8+v*.13,.105*Math.cos(a)]},20,1,{two:true}),mat);rod(q,paint(0xb08a45,.4,.7),0,.8,0,0,.9,0,.018,8);rod(q,redP,0,.905,0,0,.925,0,.033,10);if(!old)rod(q,inox,0,.86,0,0,.86,.07,.012,8)
-  for(const y of[.3,.58])mesh(q,new T.TorusGeometry(.1655,.004,5,24),mat,0,y,0,Math.PI/2);return q
+  const q=group(g,x,0,z);for(const p of part('street-gas',{0:mat,1:old?mat:brass,2:old?mat:redP,3:black}))put(q,p);return q
 }
 // ---- 2126: the trolley lies on its side in the water, canopy ribs bare.
 function oldCart(g,rnd){
@@ -143,24 +142,17 @@ function oldCart(g,rnd){
 
 // ---- seating
 export const RED=paint(0xb51f1c,.4),FADED=paint(0xa8695a,.93),BLUE=paint(0x245f9e,.42)
-export const stoolProto=()=>proto(g=>{
-  const r=(u,k)=>{const a=u*TAU,n=5,c=Math.cos(a),s=Math.sin(a),l=(Math.abs(c)**n+Math.abs(s)**n)**(1/n);return[c/l*k,s/l*k]}
-  const holes=[circle(.014,8).reverse()];for(const[a,b]of circle(.062,8))holes.push(circle(.01,6,a,b).reverse())
-  mesh(g,extrude(Array.from({length:32},(_,i)=>r(i/32,.128)),.008,{bevel:.004,holes}),RED,0,.448,0,-Math.PI/2)
-  mesh(g,surf((u,v)=>{const k=lerp(.131,.143,v),[a,b]=r(u,k);return[a,.45-v*.055,b]},36,2,{two:true,c:[0,.42,0]}),RED)
-  for(let i=0;i<4;i++){const q=group(g);q.rotation.y=i*Math.PI/2+Math.PI/4
-    mesh(q,surf((u,v)=>{const w=lerp(.062,.03,v**.7),b=(u-.5)*2;return[b*w,.42-.42*v,lerp(.168,.212,v)-Math.abs(b)**1.5*w*.95]},6,5,{two:true,c:[0,.2,0]}),RED)}
-  for(const k of[-1,1]){box(g,RED,k*.135,.2,0,.007,.028,.23);box(g,RED,0,.2,k*.135,.23,.028,.007)}
-})
+export const stoolProto=()=>part('street-stool',{0:RED})
 export const tableProto=()=>proto(g=>{
   mesh(g,lathe([[0,.72],[.4,.72],[.412,.727],[.412,.738],[.4,.745],[0,.745]],36),paint(0xc5cbcc,.22,.75));mesh(g,new T.TorusGeometry(.41,.009,6,40),inoxDark,0,.733,0,Math.PI/2)
   for(const s of[-1,1]){for(const k of[-1,1]){rod(g,pipe,s*.27,.715,k*.24,-s*.27,.015,k*.24,.0115);rod(g,rubber,s*.27,0,k*.24,s*.264,.03,k*.24,.0145)}rod(g,pipe,s*.27,.03,-.24,s*.27,.03,.24,.0095);rod(g,pipe,s*.27,.7,-.24,s*.27,.7,.24,.0095)}rod(g,black,0,.367,-.25,0,.367,.25,.008)
 })
+const porcelain=paint(0xe9e6db,.18),cup=paint(0xd9e7e2,.12,.05),tissue=paint(0xe7a7ae,.5)
 export function tableware(g,seed){
-  const r=random(seed),y=.745,bowl=lathe([[0,.004],[.032,0],[.036,.008],[.062,.05],[.066,.052],[.06,.05],[.034,.014],[0,.012]],18)
-  mesh(g,bowl,white,-.15,y,.1);ball(g,crust[0],-.15,y+.036,.1,.05,.006,.05);for(let i=0;i<7;i++)foods[[0,8,3][i%3]](g,-.15+(r()-.5)*.06,y+.04,.1+(r()-.5)*.06,r,i)
-  slab(g,white,.12,y+.025,-.06,.13,.05,.13,.006,0,.4);pile(g,.12,y+.045,-.06,.09,.09,18,r,foods[0]);for(const k of[0,1])rod(g,wood,.05+k*.01,y+.006,.16,.24+k*.02,y+.008,.24,.0022,4)
-  rod(g,paint(0xd9e7e2,.1,.1),.2,y,.05,.2,y+.1,.05,.03,14);rod(g,paint(0x9c5b1c,.12),.2,y+.101,.05,.2,y+.102,.05,.026,14)
-  rod(g,paint(0x1f7a3c,.35),-.02,y,-.2,-.02,y+.075,-.2,.035,16);for(let i=0;i<16;i++)rod(g,wood,-.02+(r()-.5)*.03,y+.04,-.2+(r()-.5)*.03,-.02+(r()-.5)*.055,y+.2,-.2+(r()-.5)*.055,.002,4)
-  slab(g,paint(0xe7a7ae,.8),-.23,y+.03,-.12,.12,.06,.1,.01,0,.3)
+  const r=random(seed),y=.745,at=(id,m,x,z,ry=0,a,b)=>put(g,pick('street-table',id,m,a,b),x,y,z,0,ry)
+  at(5,porcelain,-.15,.1,0,0x2f6a9a,0xb5322a);ball(g,crust[0],-.15,y+.034,.1,.05,.004,.05);for(let i=0;i<7;i++)foods[[0,8,3][i%3]](g,-.15+(r()-.5)*.06,y+.045,.1+(r()-.5)*.06,r,i)
+  at(0,white,.12,-.06,.4);pile(g,.12,y+.018,-.06,.09,.07,18,r,foods[0]);for(const k of[0,1])rod(g,wood,.05+k*.01,y+.006,.16,.24+k*.02,y+.008,.24,.0022,6)
+  at(6,cup,.2,.05);at(7,paint(0x9c5b1c,.12),.2,.05)
+  at(3,paint(0x1f7a3c,.35),-.02,-.2);at(4,wood,-.02,-.2);skip(r,64)
+  at(1,tissue,-.23,-.12,.3,0xf3e3e0,0xc96f80);at(2,white,-.23,-.12,.3)
 }

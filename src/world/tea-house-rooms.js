@@ -6,6 +6,7 @@ import {noiseA,seconds} from '../engine/shared.js'
 import {gustAt,windDir} from '../engine/wind.js'
 import {S} from './tea-house-shell.js'
 import {boxOn,blot,mix} from './tea-house-mesh.js'
+import {put} from './tea-carved.js'
 const V=[0,0,1],X=[1,0,0],SERIF='"DFKai-SB","BiauKai","KaiTi","Microsoft JhengHei",serif'
 
 const paper=(c,w,h,col,r,a=.1)=>{c.fillStyle=col;c.fillRect(0,0,w,h);for(let i=0;i<60;i++){c.fillStyle=`rgba(${r()<.5?'70,46,20':'255,246,220'},${a*r()})`;c.beginPath();c.ellipse(r()*w,r()*h,r()*w*.3,r()*h*.12,r()*3,0,7);c.fill()}}
@@ -15,8 +16,9 @@ export function rooms(K,ctx,M){
 
   // --- small things ---
   const jar=(x,y,z,q,k)=>{ // glazed storage jar with a cloth or a wooden lid
-    if(later&&blot(x*9,z*9+y)<.42)return;const m=M.jar[k%5];K.lathe(m,x,y,z,[[q*.62,0],[q*.86,q*.35],[q,q*.95],[q*.92,q*1.45],[q*.6,q*1.75],[q*.62,q*1.86]],12)
-    if(k%3)K.lathe(M.cloth[k%3],x,y+q*1.82,z,[[q*.72,-.14*q],[q*.66,.02],[q*.3,.09*q+.02],[.001,.1*q+.02]],10);else K.lathe(M.wall,x,y+q*1.84,z,[[q*.66,0],[q*.66,.022],[.001,.024]],10)}
+    if(later&&blot(x*9,z*9+y)<.42)return;// four shapes from tools/blender/tea-ware.py: cloth tied over the mouth, wooden lid, glazed lid
+    put(ctx.root,'jar'+[1,0,2,3,0,2,1,2,0][k%9],{0:M.jar[k%5],1:unglazed,2:k%9===0||k%9===6?lidWood:M.cloth[k%3],3:string},x,y,z,{ry:(x*9.7+z*6.1+y*3)%6.28,s:q*.98})}
+  const unglazed=paint(fade(0x8c6a4c,0x857a66),.9),lidWood=paint(fade(0x5d4029,0x6f6a5e),.8,0,{finish:'wood'}),string=paint(fade(0xb79c66,0x7b7259),.9)
   const names=['包種','烏龍','紅玉','老茶','鐵觀音','桂花','高山','炭焙']
   const tags=names.map((n,i)=>label(96,128,(c,w,h)=>{paper(c,w,h,fade(['#cfae72','#c8bfa2','#b9583f','#d6c79c'][i%4],'#8b8570'),r);c.strokeStyle=ink;c.lineWidth=3;c.strokeRect(6,6,w-12,h-12);drawVertical(c,n,w/2,14,h-14,n.length>2?34:44,ink,{font:SERIF})}))
   const tin=(Q,u,y,d,q,k)=>{const p=Q.P(u,y,d);if(later&&blot(u*7,y*5)<.35)return;K.lathe(M.tin[k%4],p[0],y,p[2],[[q,0],[q,q*2.5],[q*1.05,q*2.5],[q*1.05,q*2.95],[q*.9,q*3.05],[.001,q*3.08]],14);K.pic(tags[k%8],Q,u,y+q*1.25,d+q+.003,q*.95,q*1.35)}
@@ -83,7 +85,7 @@ export function rooms(K,ctx,M){
     const N=S.northIn;boxOn(K,N,M.beam,1.85,2.75,8.0,8.09,.0,.03);for(let i=0;i<4;i++){const u=1.98+i*.215;K.tube(M.iron,[N.P(u,8.04,.03),N.P(u,8.02,.1),N.P(u,8.08,.125)],5,.008)}
     if(now){const coat=(u,m,w,l)=>K.surf(m,14,7,(s,t)=>{const v=8.03-(1-t)*l,k=mix(1,.42,t**3),a=(s-.5)*Math.PI*1.1;return N.P(u+Math.sin(a)*w*k,v-Math.abs(s-.5)*.12*t,.045+Math.cos(a)*.085*k+Math.sin(s*30)*.008*(1-t))},true);coat(1.98,M.cloth[0],.15,.98);coat(2.41,M.cloth[1],.13,.72)
       K.surf(M.bamboo[0],18,4,(s,t)=>{const a=-s*Math.PI*2,q=t*.2;const p=N.P(2.63+Math.cos(a)*q,8.02+Math.sin(a)*q,.05+(1-t)*.1);return p},true)}
-    K.lathe(M.jar[2],1.86,6.4,4.98,[[.1,0],[.13,.1],[.13,.42],[.15,.45],[.12,.45],[.11,.1]],12);if(now)for(const [x,m,t] of [[-.03,M.cloth[2],.05],[.05,M.black,-.04]]){K.rod(m,1.86+x,6.44,4.98,1.86+x+t,7.12,4.96,.03,8,.018);K.tube(M.beam,[[1.86+x+t,7.12,4.96],[1.86+x+t*1.2,7.24,4.96],[1.9+x+t*1.2,7.28,4.96],[1.94+x+t*1.2,7.24,4.96]],5,.011)}
+    put(ctx.root,'crock',{0:M.jar[2],1:paint(fade(0x5d7480,0x7d8172),.35)},1.86,6.4,4.98,{ry:.4});if(now)for(const [x,m,t] of [[-.03,M.cloth[2],.05],[.05,M.black,-.04]]){K.rod(m,1.86+x,6.44,4.98,1.86+x+t,7.12,4.96,.03,8,.018);K.tube(M.beam,[[1.86+x+t,7.12,4.96],[1.86+x+t*1.2,7.24,4.96],[1.9+x+t*1.2,7.28,4.96],[1.94+x+t*1.2,7.24,4.96]],5,.011)}
   }
 
   // --- electric light: cloth wire, enamel shades, bare bulbs ---
@@ -102,15 +104,14 @@ export function rooms(K,ctx,M){
 
   // --- charcoal room ---
   {
-    const y=3.2,bins=[[2.0,3.5],[3.55,5.05],[5.1,6.6]],zb=8.06,ze=8.95
+    const stick=(x,Y,z,t,e,l,q,i)=>put(ctx.root,'coal'+i%3,{0:M.charcoal,1:coalEnd},x,Y,z,{ry:-t,rz:e,s:[l,q,q]}),coalEnd=paint(later?0x2b2a26:0x1b1a1b,.45);const y=3.2,bins=[[2.0,3.5],[3.55,5.05],[5.1,6.6]],zb=8.06,ze=8.95
     bins.forEach(([a,b],k)=>{const h=.78;for(let i=0;i<4;i++){K.plank(M.wall,[a,y+.1+i*.19,ze],[b,y+.1+i*.19+(later?(r()-.5)*.03:0),ze],.035,.18);for(const x of [a,b])K.plank(M.wall,[x,y+.1+i*.19,zb],[x,y+.1+i*.19,ze],.03,.18)}for(const x of [a+.03,b-.03])K.plank(M.beam,[x,y,ze+.03],[x,y+h+.08,ze+.03],.07,.06,V)
       const top=(u,v)=>y+(later?.32:.52+k*.07)+.26*Math.sin(u*Math.PI)*(1-v*.55)+.03*Math.sin(u*17+v*13);K.surf(M.charcoal,12,8,(u,v)=>[mix(a+.02,b-.02,u),top(u,1-v),mix(ze-.02,zb,v)])
-      for(let i=0;i<(later?26:70);i++){const u=.05+r()*.9,v=r()*.95,x=mix(a,b,u),z=mix(zb,ze,v),l=.05+r()*.09,t=r()*6,e=(r()-.5)*.9,Y=top(u,v)+.02;K.rod(M.charcoal,x-Math.cos(t)*l,Y-e*l*.5,z-Math.sin(t)*l,x+Math.cos(t)*l,Y+e*l*.5,z+Math.sin(t)*l,.014+r()*.018,6,undefined,true)}})
+      for(let i=0;i<(later?26:70);i++){const u=.05+r()*.9,v=r()*.95,x=mix(a,b,u),z=mix(zb,ze,v),l=.05+r()*.09,t=r()*6,e=(r()-.5)*.9,Y=top(u,v)+.02;stick(x,Y,z,t,Math.atan(e*.5),l,.014+r()*.018,i)}})
     ctx.obstacles.push([1.95,8,6.65,9.02,3.2,4.1])
     // Woven baskets, stacked; two still full.
-    const basket=(x,yb,z,q,h,tx=0,full=false)=>{const m=M.bamboo[r()*3|0],n=20,ring=(t)=>q*(.78+.22*t+.05*Math.sin(t*3)),T=(a,t,d=0)=>[x+Math.cos(a)*(ring(t)+d)+t*h*tx,yb+t*h,z+Math.sin(a)*(ring(t)+d)]
-      for(let j=0;j<9;j++){const t=j/8;K.tube(m,Array.from({length:n+1},(_,i)=>T(i/n*6.2832,t,(i+j)%2?.007:-.007)),4,j===8?.017:.011)}for(let i=0;i<n;i++)K.tube(m,[0,.33,.66,1].map((t,j)=>T((i+.5)/n*6.2832,t,(i+j)%2?.004:-.004)),4,.007)
-      K.disc(M.bamboo[2],x,yb+.02,z,q*.78,14);if(full){K.disc(M.charcoal,x+h*tx*.85,yb+h*.86,z,q*.93,14);for(let i=0;i<26;i++){const a=r()*6.28,d=Math.sqrt(r())*q*.8,l=.05,t=r()*6;K.rod(M.charcoal,x+Math.cos(a)*d-l,yb+h*.9,z+Math.sin(a)*d,x+Math.cos(a)*d+Math.cos(t)*l,yb+h*.96,z+Math.sin(a)*d+Math.sin(t)*l,.018,6,undefined,true)}}}
+    const basket=(x,yb,z,q,h,tx=0,full=false)=>{const m=r()*3|0;put(ctx.root,'coalbasket',{0:M.bamboo[m],1:M.bamboo[(m+1)%3],2:M.bamboo[(m+2)%3],3:M.bamboo[2]},x,yb,z,{ry:x*5+yb*9,rz:-tx,s:[q/.24,h/.36,q/.24]})
+      if(full){K.disc(M.charcoal,x+h*tx*.85,yb+h*.86,z,q*.93,14);for(let i=0;i<26;i++){const a=r()*6.28,d=Math.sqrt(r())*q*.8,l=.05,t=r()*6;stick(x+Math.cos(a)*d,yb+h*.93,z+Math.sin(a)*d,t,.35,l*1.2,.019,i)}}}
     const st=[[6.95,14.35,.24],[6.35,14.45,.22],[5.75,14.42,.23]];st.forEach(([x,z,q],i)=>{const n=later?2-(i>1):[4,3,1][i];for(let k=0;k<n;k++)basket(x+(r()-.5)*.03,y+.01+k*.13,z,q,.36,later?.12*(r()-.5):.03*(r()-.5),!later&&(i===2||k===n-1&&i===1))})
     ctx.obstacles.push([5.48,14.1,7.25,14.8,3.2,4.1])
     // Shovel, carrying pole and a sieve on the south wall; shelf with lamps and tins.
@@ -124,39 +125,32 @@ export function rooms(K,ctx,M){
 // What people were doing here. Nothing of it stands in a way: on the floor lie only a mat and flat trays, the rest is on tables, walls and beams.
 // Each thing is there in both years, in 2126 sagged, spilt or grown over.
 function dress(K,ctx,M,{tags,sheet,ink,frame,photo}){
-  const {now,later,scene}=ctx,r=random(909),y=6.4,leaf=(later?[0x3a4520,0x4a4a24,0x55452a]:[0x36431f,0x4a5426,0x2a3018]).map(c=>paint(c,.85)),reed=(later?[0x7c755f,0x6d6853]:[0xa58f5e,0x937c4d]).map(c=>paint(c,.9)),clay=paint(later?0x72523f:0x7d3f28,.6),china=paint(later?0xa9a696:0xe0dccd,later?.7:.25)
+  const {now,later,scene}=ctx,r=random(909),y=6.4,leaf=(later?[0x3a4520,0x4a4a24,0x55452a]:[0x36431f,0x4a5426,0x2a3018]).map(c=>paint(c,.85)),reed=(later?[0x7c755f,0x6d6853]:[0xa58f5e,0x937c4d]).map(c=>paint(c,.9)),clay=paint(later?0x72523f:0x7d3f28,.6),china=paint(later?0xa9a696:0xe0dccd,later?.7:.25),ring=paint(later?0x6f7a76:0x3d5a78,.4)
   // Round bamboo tray with leaves withering on it.
   const tray=(x,Y,z,q,full,rx=0,rz=0)=>{
-    const c=(u,h,v)=>[x+u*Math.cos(rz)-h*Math.sin(rz),Y+u*Math.sin(rz)+h*Math.cos(rz)+v*Math.sin(rx),z+v*Math.cos(rx)-h*Math.sin(rx)],n=28,ring=(k,h,s)=>K.tube(M.bamboo[s],Array.from({length:n+1},(_,i)=>c(Math.cos(i/n*6.2832)*k,h,Math.sin(i/n*6.2832)*k)),5,.011)
-    K.surf(M.bamboo[1],n,3,(s,t)=>{const a=-s*6.2832,k=q*t;return c(Math.cos(a)*k,.012+.035*t**8,Math.sin(a)*k)},true);ring(q,.05,0);ring(q*.99,.022,2)
-    for(let i=-5;i<=5;i++){const u=i/5.6*q,w=Math.sqrt(q*q-u*u)*.96;for(const s of [0,1])K.quad(M.bamboo[(i+6+s)%2?0:2],...[[-.012,w],[.012,w],[.012,-w],[-.012,-w]].map(([a,b])=>s?c(b,.0165,-(u+a)):c(u+a,.0155,b)))}
-    if(full){K.surf(leaf[0],18,4,(s,t)=>{const a=s*6.2832,k=q*.82*t*(1+.08*Math.sin(a*3+x*7));return c(Math.cos(a)*k,.02+.028*(1-t*t)+.006*Math.sin(a*7+t*9),Math.sin(a)*k)})
-      for(let i=0;i<90*q/.45;i++){const a=r()*6.28,k=Math.sqrt(r())*q*.86,l=.016+r()*.02,t=r()*6.28,h=.03+.028*(1-(k/q)**2)+r()*.012,u=Math.cos(a)*k,v=Math.sin(a)*k,C=Math.cos(t)*l,S=Math.sin(t)*l;K.quad(leaf[r()*3|0],c(u-C,h,v-S),c(u-S*.45,h+.004,v+C*.45),c(u+C,h+.01*r(),v+S),c(u+S*.45,h+.006,v-C*.45))}}
+    const o={ry:x*2,rx,rz,s:q/.46};put(ctx.root,'sieve',{0:M.bamboo[0],1:M.bamboo[1],2:M.bamboo[2]},x,Y,z,o);if(full){put(ctx.root,'leaves',leaf,x,Y,z,{...o,ry:x*7});for(let i=0;i<90*q/.45;i++)for(let k=0;k<7;k++)r()}
   }
   { // reed mat in the free half of the room, three trays, two cushions and a set for tasting
     const x0=4.95,x1=7.05,z0=9.95,z1=12.15;for(let i=0;i<22;i++){const z=z0+(i+.5)*.1;if(later&&(i===5||i===6||i===17))continue;const cut=later?r()*.35:0;K.plank(reed[i%2],[x0+cut,y+.006,z],[x1-(later?r()*.3:0),y+.006,z],.096,.01)}for(const x of [x0+.02,x1-.02])if(now)K.plank(M.cloth[0],[x,y+.009,z0],[x,y+.009,z1],.06,.012)
     tray(5.55,y+.012,10.55,.46,true);tray(6.5,y+.012,10.5,.42,true,0,later?.03:0);tray(6.62,y+.012,11.42,.4,now)
-    const cushion=(x,z,q,m)=>K.surf(m,20,8,(s,t)=>{const a=-s*6.2832,f=1+.012*Math.cos(a*10),e=t<.5?t*2:1,k=t<.5?e*q:q*(1-(t-.5)*2),h=t<.5?.008+.03*e**6:.038+.042*Math.sin(Math.min(1,(t-.5)*2.6)*Math.PI/2)-(later?.025:.012)*Math.max(0,1-k/q*2);return[x+Math.cos(a)*k*f,y+.01+h,z+Math.sin(a)*k*f]})
-    cushion(5.25,11.35,.23,M.cloth[0]);cushion(5.75,11.88,.23,M.cloth[2])
+    const cushion=(x,z,m,p)=>put(ctx.root,'pad',{0:m,1:p},x,y+.008,z,{ry:x*3,s:[1,later?.7:1,1]});cushion(5.25,11.35,M.cloth[0],M.cloth[1]);cushion(5.75,11.88,M.cloth[2],M.cloth[1])
     K.span(M.beam,5.66,6.06,y+.012,y+.045,11.22,11.5);const h=y+.045;if(now)pot(5.78,h,11.36,1);else K.rbox(clay,5.79,h+.02,11.36,.05,.035,.06,.3,.6,.2);for(const [a,b] of [[5.93,11.29],[5.99,11.38],[5.92,11.44]])cup(a,h,b)
   }
-  function pot(x,Y,z,k){K.lathe(clay,x,Y,z,[[.026*k,0],[.045*k,.014*k],[.05*k,.034*k],[.04*k,.056*k],[.026*k,.062*k],[.02*k,.07*k],[.007*k,.074*k],[.009*k,.084*k],[.001,.088*k]],16);K.tube(clay,[[x+.04*k,Y+.03*k,z],[x+.062*k,Y+.042*k,z],[x+.075*k,Y+.062*k,z]],6,.0065*k);K.tube(clay,[[x-.04*k,Y+.05*k,z],[x-.066*k,Y+.054*k,z],[x-.07*k,Y+.034*k,z],[x-.044*k,Y+.02*k,z]],5,.005*k)}
-  function cup(x,Y,z,m=china){K.lathe(m,x,Y,z,[[.014,0],[.026,.012],[.031,.034],[.028,.034],[.02,.012],[.001,.008]],12)}
+  function pot(x,Y,z,k){put(ctx.root,'pot',{0:clay},x,Y,z,{ry:.5,s:1.32*k});put(ctx.root,'potlid',{0:clay},x,Y+.064*k,z,{s:1.32*k})}
+  function cup(x,Y,z,m=china){put(ctx.root,'cup',{0:m,1:clay,2:ring},x,Y,z,{ry:x*40})}
   { // counter: scales, ledger, abacus, packets tied with string, cups upside down
     const Y=7.271;K.lathe(M.brass,6.62,Y,6.34,[[.07,0],[.066,.014],[.012,.022],[.009,.2],[.001,.21]],12);const t=later?.2:.03;K.rod(M.brass,6.62-.15,Y+.2-t*.15,6.34,6.62+.15,Y+.2+t*.15,6.34,.005,6)
     for(const s of [-1,1]){const x=6.62+s*.15,h=Y+.2+s*t*.15;for(const a of [0,2.1,4.2])K.rod(M.brass,x,h,6.34,x+Math.cos(a)*.055,h-.125,6.34+Math.sin(a)*.055,.0015,3);K.lathe(M.brass,x,h-.135,6.34,[[.001,0],[.04,.003],[.06,.014],[.057,.014],[.001,.004]],14)}
     K.rbox(M.cloth[2],6.18,Y+.008,6.36,.34,.014,.23,0,.12);for(const s of [-1,1])K.rbox(M.paper,6.18+s*.08,Y+.019,6.36-s*.01,.155,.012,.215,0,.12,s*-.03)
     K.span(M.beam,5.72,5.98,Y,Y+.012,6.27,6.28);K.span(M.beam,5.72,5.98,Y,Y+.012,6.4,6.41);K.span(M.beam,5.72,5.98,Y+.004,Y+.016,6.305,6.31);for(const x of [5.72,5.98])K.span(M.beam,x-.005,x+.005,Y,Y+.016,6.27,6.41);for(let i=0;i<9;i++)for(let j=0;j<5;j++)K.ball(M.fresh,5.747+i*.0258,Y+.011,j?6.33+j*.0155:6.292,.0105,.008,.0065,6,3)
     for(let i=0;i<4;i++){const x=6.95-(i%2)*.012,z=6.2+(i>1?.17:0),h=i%2*.062;if(later&&i===3)continue;K.rbox(M.paper,x,Y+.031+h,z,.12,.06,.085,0,i*.13);K.pic(tags[(i*3+1)%8],{rev:false,P:(u,v,d)=>[u,v,z+.0432+d]},x,Y+.031+h,.001,.05,.05);K.rbox(M.cloth[2],x,Y+.031+h,z,.123,.004,.088,0,i*.13)}
-    for(let i=0;i<5;i++){const x=5.53+(i%3)*.066,z=6.22+(i/3|0)*.066;if(later&&i%2)cup(x,Y,z);else K.lathe(china,x,Y,z,[[.031,0],[.026,.022],[.014,.034],[.001,.034]],12)}
+    for(let i=0;i<5;i++){const x=5.53+(i%3)*.066,z=6.22+(i/3|0)*.066;if(later&&i%2)cup(x,Y,z);else put(ctx.root,'cup',{0:china,1:clay,2:ring},x,Y+.0327,z,{rx:Math.PI,ry:i})}
   }
   // Baskets on the tie beams, above everybody's head; trays that are not in use hang on the wall.
-  const basket=(x,z,q,h,drop,m)=>{const top=8.72,Y=top-drop,k=later?.22*(r()-.5):0,ring=t=>q*(.72+.28*t),P=(a,t,d=0)=>[x+Math.cos(a)*(ring(t)+d)+(1-t)*k*h,Y-h+t*h,z+Math.sin(a)*(ring(t)+d)]
-    K.surf(M.bamboo[2],18,1,(s,t)=>P(-s*6.2832,t,-.004),true)
-    for(let j=0;j<7;j++)K.tube(M.bamboo[(j+m)%3],Array.from({length:19},(_,i)=>P(i/18*6.2832,j/6,(i+j)%2?.005:-.005)),4,j===6?.013:.009);for(let i=0;i<18;i++)K.tube(M.bamboo[m],[0,.5,1].map((t,j)=>P((i+.5)/18*6.2832,t,(i+j)%2?.004:-.004)),4,.006);K.disc(M.bamboo[2],x+k*h,Y-h+.01,z,q*.72,12)
-    K.tube(M.bamboo[0],Array.from({length:9},(_,i)=>{const a=i/8*Math.PI;return[x+Math.cos(a)*q,Y+Math.sin(a)*Math.min(drop+.03,q*1.1),z]}),5,.009)}
+  const basket=(x,z,q,h,drop,m)=>{const top=8.72,Y=top-drop,k=later?.22*(r()-.5):0
+    put(ctx.root,'hangbasket',{0:M.bamboo[m],1:M.bamboo[(m+1)%3],2:M.bamboo[0],3:M.bamboo[2]},x+k*h*.5,Y-h,z,{rz:k,s:[q/.195,h/.2,q/.195]})}
   for(const [x,z,q,h,d,m] of [[4.1,8.15,.19,.2,.17,0],[4.1,11.35,.21,.2,.19,1],[4.1,11.95,.16,.17,.16,2],[7.52,10.2,.2,.21,.17,1],[7.52,13,.18,.19,.16,0]]){if(later&&(x>5&&z>11||z<9))continue;basket(x,z,q,h,d,m)}
-  {const N=S.southIn,wall=(u,v,q)=>{K.surf(M.bamboo[1],26,3,(s,t)=>{const a=s*6.2832;return N.P(u+Math.cos(a)*q*t,v+Math.sin(a)*q*t,.03+.03*t**6)},true);for(const [k,d] of [[1,.062],[.97,.035]])K.tube(M.bamboo[0],Array.from({length:27},(_,i)=>N.P(u+Math.cos(i/26*6.2832)*q*k,v+Math.sin(i/26*6.2832)*q*k,d)),5,.01);for(let i=-4;i<=4;i++){const c=i/4.7*q,w=Math.sqrt(q*q-c*c)*.95;K.plank(M.bamboo[i%2?2:0],N.P(u+c,v-w,.036),N.P(u+c,v+w,.036),.026,.004,V);K.plank(M.bamboo[i%2?0:2],N.P(u-w,v+c,.04),N.P(u+w,v+c,.04),.004,.026,V)}}
+  {const N=S.southIn,wall=(u,v,q)=>{const p=N.P(u,v,.012);put(ctx.root,'sieve',{0:M.bamboo[0],1:M.bamboo[1],2:M.bamboo[2]},...p,{rx:-Math.PI/2,s:q/.46});for(let i=0;i<18;i++)K.r()}
     wall(7.68,7.98,.3);if(now)wall(8.3,7.72,.22)
     // A narrow scroll between the windows.
     const scroll=label(150,560,(c,w,h)=>{paper(c,w,h,sheet,r,.08);c.strokeStyle=later?'rgba(80,76,60,.5)':'rgba(120,70,40,.55)';c.lineWidth=9;c.strokeRect(5,5,w-10,h-10);drawVertical(c,'雨留人，茶留香',w/2,46,h-92,58,ink,{font:SERIF})}),v=7.86,w=.27,h=1.0

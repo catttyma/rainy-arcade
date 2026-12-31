@@ -6,7 +6,8 @@ import {deeds} from '../deeds.js'
 import {irradiance,noiseA,seconds} from '../engine/shared.js'
 import {table} from './tea-plan.js'
 import {room} from './tea-air-kit.js'
-import {TAU,circle,lathe,slab,surf,track,tube} from './props_lib.js'
+import {TAU,circle,lathe,slab,surf,tube} from './props_lib.js'
+import {piece,put} from './tea-carved.js'
 import {clamp,damp,ease,fern,fuse,holder,keys,leafy,part} from './tea-props-kit.js'
 
 const TOP=table.top,TRAY=TOP+.034,HOLE=[-.62,-.33,-.09,.2]                      // hole in the table: x0 x1 z0 z1
@@ -42,20 +43,9 @@ function bigTable(p,later){
   const lin=paint(later?0x5b4636:0x2a2725,.7,later?0:.3,{finish:later?'rust':'plain'}),cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0;for(const t of [-1,1]){box(p,lin,cx+t*w/2,.28,cz,.012,.27,d);box(p,lin,cx,.28,cz+t*d/2,w,.27,.012)}
   box(p,lin,cx,.146,cz,w,.012,d);for(const t of [-1,1]){box(p,brass,cx+t*w/2,TOP+.001,cz,.014,.004,d+.014);box(p,brass,cx,TOP+.001,cz+t*d/2,w,.004,.014)}
 }
-const cup=(p,m,x,y,z,k=1,tall=false)=>mesh(p,lathe(tall?[[0,0],[.013,0],[.0135,.003],[.0145,.05],[.0155,.056],[.0138,.055],[.0125,.004],[0,.004]]:[[0,0],[.013,0],[.0132,.004],[.022,.012],[.029,.03],[.0305,.032],[.0285,.031],[.021,.013],[0,.007]],22),m,x,y,z).scale.setScalar(k)
-const kettleGeo=()=>fuse(g=>{
-  mesh(g,lathe([[0,0],[.07,.002],[.088,.022],[.094,.048],[.086,.08],[.058,.1],[.052,.103]],32),ironK);mesh(g,lathe([[0,.128],[.008,.127],[.0105,.118],[.005,.112],[.02,.109],[.05,.105],[.056,.1],[0,.099]],24),ironK)
-  for(const y of [.034,.045,.056])mesh(g,new T.TorusGeometry(.0935-.03*Math.abs(y-.046),.0014,4,36),ironK,0,y,0,Math.PI/2)
-  const c=track([[0,.076,.045,.017],[.5,.112,.066,.0115],[.85,.128,.094,.008],[1,.137,.1,.0072]]);mesh(g,surf((u,v)=>{const [x,y,r]=c(v),[a,b]=c(Math.min(1,v+.05)),[a0,b0]=c(Math.max(0,v-.05)),l=Math.hypot(a-a0,b-b0),q=u*TAU;return[x-(b-b0)/l*Math.cos(q)*r,y+(a-a0)/l*Math.cos(q)*r,Math.sin(q)*r]},12,10),ironK)
-  for(const s of [-1,1])mesh(g,new T.TorusGeometry(.009,.003,5,12),ironK,s*.06,.1,0);tube(g,ironK,[[-.06,.106,0],[-.074,.15,0],[-.045,.2,0],[0,.214,0],[.045,.2,0],[.074,.15,0],[.06,.106,0]],.0042,26,7)
-  tube(g,bambooDark,[[-.034,.205,0],[0,.215,0],[.034,.205,0]],.0085,8,8)
-})
-const potGeo=()=>fuse(g=>{
-  mesh(g,lathe([[0,0],[.02,0],[.021,.003],[.031,.01],[.0375,.024],[.035,.038],[.024,.047],[.0215,.0485],[.0205,.047],[.0225,.044],[.033,.036],[.034,.024],[.02,.006],[0,.005]],30),clay)
-  const c=track([[0,.03,.02,.0085],[.55,.05,.031,.0058],[1,.063,.046,.0042]]);mesh(g,surf((u,v)=>{const [x,y,r]=c(v),q=u*TAU;return[x-.55*Math.cos(q)*r,y+.8*Math.cos(q)*r,Math.sin(q)*r]},10,8),clay)
-  tube(g,clay,[[-.032,.036,0],[-.05,.043,0],[-.06,.032,0],[-.053,.016,0],[-.035,.014,0]],.0032,16,6)
-})
-const lidGeo=()=>fuse(g=>mesh(g,lathe([[0,.017],[.004,.0165],[.006,.013],[.003,.0095],[.006,.0075],[.018,.0045],[.0235,.001],[.0225,-.0005],[0,-.0005]],24),clay))
+// Kettle, pots and cups are modelled in tools/blender/tea-ware.py.
+const bare=paint(0xa98a68,.85),line=paint(0x3d5a78,.3),cord=paint(0xa98f5e,.9),wood=paint(0x5a3a22,.5)
+const cup=(p,m,x,y,z,k=1,tall=false)=>put(p,tall?'tallcup':'cup',{0:m,1:bare,2:m===celadon?m:line},x,y,z,{s:k})
 const poseTip=(tip,angle,x,y)=>{const c=Math.cos(angle),s=Math.sin(angle);return[x-(tip[0]*c-tip[1]*s),y-(tip[0]*s+tip[1]*c)]}
 const KT=[.139,.1],PT=[.0645,.0465]                                             // spout tips in the local frames of kettle and pot
 
@@ -64,15 +54,13 @@ export function buildTea(ctx){
   bigTable(p,later);ctx.obstacles.push([at[0]-table.w/2,at[2]-table.d/2,at[0]+table.w/2,at[2]+table.d/2,at[1],at[1]+TOP])
   // Round rush cushions and one low stool against the wall.
   const rush=paint(later?0x5d5a40:0x8f7a48,.95),rushD=paint(later?0x4a4a34:0x6d5a34,.95)
-  for(const [x,z,s] of later?[[-.33,-.74,.8],[.9,.62,.7]]:[[-.33,-.74,1],[.36,-.77,1],[.52,.68,1]]){const g=group(p,x,.004,z,x*3);if(later){g.rotation.z=.1;g.position.y=.012}
-    mesh(g,surf((u,v)=>{const a=u*TAU,q=v*Math.PI,R=(.21*Math.min(1,Math.sin(q)**.4))*(1+.006*Math.sin(a*30));return[Math.cos(a)*R,.032*s-.032*s*Math.cos(q)**3*1-.004*Math.sin(Math.min(R,.2)*150),Math.sin(a)*R]},60,24),rush);mesh(g,new T.TorusGeometry(.2,.007,5,40),rushD,0,.035*s,0,Math.PI/2)}
-  {const g=group(p,-1.12,0,.02,.12),w=paint(later?0x5d574c:0x5b3a22,.8,0,{finish:'wood'});if(later){g.rotation.x=1.45;g.position.y=.15}slab(g,w,0,.265,0,.27,.035,.4,.01);for(const s of [-1,1]){slab(g,w,0,.125,s*.14,.22,.25,.03,.006,s*.06)}slab(g,w,0,.12,0,.03,.045,.28,.004);if(now)ctx.obstacles.push([at[0]-1.27,at[2]-.2,at[0]-.98,at[2]+.24,at[1],at[1]+.28])}
+  for(const [x,z,s] of later?[[-.33,-.74,.8],[.9,.62,.7]]:[[-.33,-.74,1],[.36,-.77,1],[.52,.68,1]]){const g=group(p,x,.004,z,x*3);if(later){g.rotation.z=.1;g.position.y=.012}put(g,'cushion',{0:rush,1:rushD},0,0,0,{s:[1,s,1]})}
+  {const g=group(p,-1.12,0,.02,.12),w=paint(later?0x5d574c:0x5b3a22,.8,0,{finish:'wood'});if(later){g.rotation.x=1.45;g.position.y=.15}put(g,'bench',{0:w,1:paint(later?0x6a645a:0x7a5433,.75,0,{finish:'wood'})});if(now)ctx.obstacles.push([at[0]-1.27,at[2]-.2,at[0]-.98,at[2]+.24,at[1],at[1]+.28])}
   simple(ctx,later)
   if(later){leftovers(ctx,p,A);return null}
 
   // --- things that never move ---
-  const stove=group(p,STOVE[0],.153,STOVE[1]);mesh(stove,lathe([[0,.0],[.075,0],[.085,.02],[.108,.1],[.116,.2],[.118,.25],[.104,.252],[.1,.2],[.094,.17],[0,.16]],30),clayDark)
-  for(let i=0;i<3;i++){const a=i*TAU/3+.5;slab(stove,clayDark,Math.cos(a)*.1,.262,Math.sin(a)*.1,.034,.034,.026,.006,0,-a,0)}
+  const stove=group(p,STOVE[0],.153,STOVE[1]);put(stove,'stove',{0:clayDark,1:paint(0x3b2018,.85)})
   const r=random(8),ember=paint(0xff5a1c,.8),ash=paint(0x191412,.95),hot=new T.Group();for(let i=0;i<26;i++){const a=r()*6.3,q=Math.sqrt(r())*.085;slab(i%2?hot:stove,i%2?ember:ash,Math.cos(a)*q,.172+r()*.016,Math.sin(a)*q,.026+r()*.014,.018,.02+r()*.014,.005,r(),r()*3,r())}
   { // The heat wanders slowly from piece to piece; their sum stays the same, so the light on the table does not pulse.
     const g=fuse(q=>{for(const o of [...hot.children])q.add(o)}),m=new T.MeshBasicNodeMaterial(),p=positionWorld,n=texture(noiseA,p.xz.mul(1.7).add(vec2(seconds.mul(.006),seconds.mul(-.004)))).level(float(0)),h=smoothstep(.25,.75,n.r.mul(.55).add(n.b.mul(.45))),up=normalWorld.y.mul(.5).add(.5)
@@ -84,7 +72,7 @@ export function buildTea(ctx){
   cup(p,china,...TALL,1,true);for(const [x,z] of [[.215,.045],[.29,.035],[.262,.105]])cup(p,china,x,TRAY,z);cup(p,china,...CUP)
   // Caddy with a paper band, scoop with leaves on its rest, folded towel, a lidded bowl.
   const caddy=group(p,.56,TOP,.17,.4),band=label(256,128,(c,w,h)=>{c.fillStyle='#cdbb92';c.fillRect(0,0,w,h);c.strokeStyle='#7c2f20';c.lineWidth=5;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#2a1a12';c.font='52px "DFKai-SB","BiauKai","KaiTi",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('山霧',w/2,h/2+2)},0,.8)
-  mesh(caddy,lathe([[0,0],[.038,0],[.042,.006],[.043,.078],[.034,.09],[.031,.092],[0,.092]],28),celadon);mesh(caddy,lathe([[0,.122],[.029,.121],[.033,.117],[.034,.093],[0,.092]],24),paint(0x5a3a22,.5));mesh(caddy,surf((u,v)=>{const a=(u-.5)*1.7-Math.PI/2;return[Math.cos(a)*.0438,.018+v*.045,Math.sin(a)*.0438]},14,1,{c:[0,.04,0],raw:true}),band)
+  put(caddy,'caddy',{0:celadon,1:bare,2:wood,3:cord});mesh(caddy,surf((u,v)=>{const a=(.5-u)*1.7-Math.PI/2;return[Math.cos(a)*.0443,.018+v*.045,Math.sin(a)*.0443]},14,1,{c:[0,.04,0],raw:true}),band)
   const sc=group(p,.46,TOP+.004,-.2,.42);mesh(sc,surf((u,v)=>{const a=(u-.5)*2.7,w=.0165-.005*v*v;return[Math.sin(a)*w,.012-Math.cos(a)*w*.72+.012*v*v,(v-.5)*.16]},12,10,{two:true}),bamboo);const leaf=paint(0x23251a,.9);for(let i=0;i<34;i++){const o=mesh(sc,new T.IcosahedronGeometry(.0034,0),leaf,(r()-.5)*.017,.0045+r()*.004,-.06+r()*.062);o.scale.set(1,.8,1.4);o.rotation.set(r()*3,r()*3,0)}
   const towel=paint(0x7f7763,.98),tw=group(p,.4,TOP+.002,.235,-.12);for(let i=0;i<3;i++)mesh(tw,surf((u,v)=>[(u-.5)*(.125-.002*i),.006+i*.0085+.0045*(1-Math.abs(u*2-1)**8)*(1-Math.abs(v*2-1)**8)+.0012*Math.sin(u*9+i)+.001*Math.sin(v*7+i*2),(v-.5)*.09],14,10),i===1?paint(0x6f6856,.98):towel)
   rod(p,bambooDark,.6,TOP+.006,-.12,.63,TOP+.006,.03,.0022,6);slab(p,bambooDark,.615,TOP+.002,-.05,.03,.004,.02,.001)
@@ -93,7 +81,7 @@ export function buildTea(ctx){
   const INC=[.16,TOP,.3];mesh(p,lathe([[0,0],[.02,0],[.03,.007],[.028,.009],[.012,.005],[.005,.014],[0,.014]],22),celadon,...INC);rod(p,paint(0x4a2a1c,.95),INC[0],TOP+.01,INC[2],INC[0]+.012,TOP+.118,INC[2],.0011,5);mesh(p,new T.SphereGeometry(.0017,6,5),paint(0xff5a20,.8,0,{glow:2.2}),INC[0]+.0121,TOP+.119,INC[2])
   thread(ctx,[at[0]+INC[0]+.012,at[1]+TOP+.121,at[2]+INC[2]])
   // --- things that move ---
-  const t=holder(ctx,...at),kettle=part(ctx,kettleGeo(),t),pot=part(ctx,potGeo(),t),lid=part(ctx,lidGeo(),pot),K0=[STOVE[0],.153+.279,STOVE[1]],LID=[0,.0485,0]
+  const t=holder(ctx,...at),kettle=part(ctx,piece('kettle',{0:ironK,1:bambooDark}),t),pot=part(ctx,piece('pot',{0:clay}),t),lid=part(ctx,piece('potlid',{0:clay}),pot),K0=[STOVE[0],.153+.279,STOVE[1]],LID=[0,.0485,0]
   // Glass pitcher with a strainer across its mouth; amber tea in pitcher and cup.
   const mode={k:0},glassM=new T.MeshStandardNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,roughness:.06,color:0xcfdcd6});const nv=abs(dot(normalWorld,normalize(cameraPosition.sub(positionWorld))));glassM.opacityNode=mix(float(.62),float(.09),smoothstep(0,.75,nv))
   const jug=new T.Mesh(lathe([[0,.002],[.024,0],[.029,.005],[.0335,.03],[.031,.055],[.034,.074]],30),glassM);jug.position.set(...JUG);jug.renderOrder=4;t.add(jug)
@@ -119,17 +107,17 @@ export function buildTea(ctx){
   const lids=[[0,...LID,0],[.3,...LID,0],[.75,-.01,.1,-.03,.1],[1.25,-.012,.004,-.082,.0],[4.35,-.012,.004,-.082,0],[4.8,-.004,.1,-.02,.08],[5.3,...LID,0],[5.4,...LID,0]]
   const pOver=(a,q,h)=>[...poseTip(PT,a,q[0]-.004,TRAY+h),q[2],a],pr=[...POT,0]
   const kPour=[[0,...pr],[.55,POT[0]-.015,TRAY+.1,POT[2],0],[1.05,...pOver(-.35,JUG,.125)],[1.3,...pOver(-1.0,JUG,.115)],[2.3,...pOver(-1.22,JUG,.118)],[2.55,...pOver(-.45,JUG,.13)],[2.95,...pOver(-.4,CUP,.092)],[3.2,...pOver(-1.12,CUP,.075)],[4.0,...pOver(-1.3,CUP,.078)],[4.3,...pOver(-.4,CUP,.1)],[4.75,POT[0]-.01,TRAY+.09,POT[2],0],[5.3,...pr]]
-  const q=[],put=(o,a)=>{o.position.set(a[0],a[1],a[2]);o.rotation.z=a[3]},tip=(o,l)=>{const c=Math.cos(o.rotation.z),s=Math.sin(o.rotation.z);return[o.position.x+l[0]*c-l[1]*s,o.position.y+l[0]*s+l[1]*c,o.position.z]}
+  const q=[],pose=(o,a)=>{o.position.set(a[0],a[1],a[2]);o.rotation.z=a[3]},tip=(o,l)=>{const c=Math.cos(o.rotation.z),s=Math.sin(o.rotation.z);return[o.position.x+l[0]*c-l[1]*s,o.position.y+l[0]*s+l[1]*c,o.position.z]}
   const win=(t,a,b)=>clamp((t-a)/.22)*(t<b?1:0),clear=[.8,.9,.95],amber=[.75,.33,.06]
   ctx.update((time,dt)=>{
     let k=null,flow=null,hot=0
     if(st.run>=0){const n=st.run;st.rate=damp(st.rate,st.t<slow[n][0]?1.35:st.t<slow[n][1]?1:1.4,9,dt);st.t+=dt*st.rate;st.blend+=dt;const e=st.t
-      if(n===0){k=keys(kWarm,e,q);put(kettle,k);flow=[1.7,3.85,kettle,KT,TRAY+.052,clear,.0021,POT[0]-.002,POT[2]];say(0,1.7,'pour',POT,{len:2.15});say(1,4.86,'kettle',K0,{part:'set'});st.cup=Math.min(st.cup,1-ease(e/1.6));st.jug=Math.min(st.jug,1-ease(e/1.6));if(e>1.8)pot.userData.wet=damp(pot.userData.wet,1,3,dt);hot=e>1.8?.55:0}
-      if(n===1){k=keys(kFill,e,q);if(st.from&&st.blend<.6){const w=ease(st.blend/.6);for(let i=0;i<4;i++)k[i]=st.from[i]+(k[i]-st.from[i])*w}put(kettle,k);keys(lids,e,q);lid.position.set(q[0],q[1],q[2]);lid.rotation.z=q[3];flow=[1.8,4.25,kettle,KT,TRAY+.02,clear,.0023,POT[0],POT[2]];say(0,1.8,'pour',POT,{len:2.45});say(1,5.16,'cup',POT);say(2,5.28,'kettle',K0,{part:'set'});hot=e>2?1:0}
-      if(n===2){k=keys(kPour,e,q);put(pot,k);flow=e<2.8?[1.22,2.42,pot,PT,TRAY+.066,amber,.0017,JUG[0],JUG[2]]:[3.12,4.12,pot,PT,TRAY+.008+.018*st.cup,amber,.0016,CUP[0],CUP[2]];say(0,1.22,'pour',JUG,{len:1.2,f:[620,1080]});say(1,3.12,'pour',CUP,{len:1,f:[820,1380]});say(2,5.16,'cup',POT)
+      if(n===0){k=keys(kWarm,e,q);pose(kettle,k);flow=[1.7,3.85,kettle,KT,TRAY+.052,clear,.0021,POT[0]-.002,POT[2]];say(0,1.7,'pour',POT,{len:2.15});say(1,4.86,'kettle',K0,{part:'set'});st.cup=Math.min(st.cup,1-ease(e/1.6));st.jug=Math.min(st.jug,1-ease(e/1.6));if(e>1.8)pot.userData.wet=damp(pot.userData.wet,1,3,dt);hot=e>1.8?.55:0}
+      if(n===1){k=keys(kFill,e,q);if(st.from&&st.blend<.6){const w=ease(st.blend/.6);for(let i=0;i<4;i++)k[i]=st.from[i]+(k[i]-st.from[i])*w}pose(kettle,k);keys(lids,e,q);lid.position.set(q[0],q[1],q[2]);lid.rotation.z=q[3];flow=[1.8,4.25,kettle,KT,TRAY+.02,clear,.0023,POT[0],POT[2]];say(0,1.8,'pour',POT,{len:2.45});say(1,5.16,'cup',POT);say(2,5.28,'kettle',K0,{part:'set'});hot=e>2?1:0}
+      if(n===2){k=keys(kPour,e,q);pose(pot,k);flow=e<2.8?[1.22,2.42,pot,PT,TRAY+.066,amber,.0017,JUG[0],JUG[2]]:[3.12,4.12,pot,PT,TRAY+.008+.018*st.cup,amber,.0016,CUP[0],CUP[2]];say(0,1.22,'pour',JUG,{len:1.2,f:[620,1080]});say(1,3.12,'pour',CUP,{len:1,f:[820,1380]});say(2,5.16,'cup',POT)
         if(e>1.4)st.jug=Math.max(st.jug,ease((e-1.4)/1.2));if(e>3.27)st.cup=Math.max(st.cup,ease((e-3.27)/1))}
       if(n===0&&st.queue&&e>4.15){st.stage=1;begin(true)}
-      else if(e>=length[n]){st.rock[n===2?1:0]=0;const next=st.queue;st.run=-1;st.stage=(n+1)%3;put(kettle,rest);put(pot,pr);lid.position.set(...LID);lid.rotation.z=0;flow=null;if(n===2)deeds.set('tea');if(next)begin()}
+      else if(e>=length[n]){st.rock[n===2?1:0]=0;const next=st.queue;st.run=-1;st.stage=(n+1)%3;pose(kettle,rest);pose(pot,pr);lid.position.set(...LID);lid.rotation.z=0;flow=null;if(n===2)deeds.set('tea');if(next)begin()}
     }
     // Set down, the vessel rocks once on its foot.
     st.rock[0]+=dt;st.rock[1]+=dt;const rock=(t,a)=>t<.8?a*Math.exp(-8*t)*Math.sin(26*t):0;if(st.run<0||st.run===2)kettle.rotation.z=rock(st.rock[0],.03);if(st.run!==2)pot.rotation.z=rock(st.rock[1],.022)
@@ -139,7 +127,7 @@ export function buildTea(ctx){
     st.heat=damp(st.heat,st.cup>.5?1.5:0,1.4,dt);st.pot=damp(st.pot,Math.max(hot,st.stage===2&&st.run<0?.25:0),1.6,dt)
     const kt=tip(kettle,KT);steam.set(0,kt[0],kt[1],kt[2],st.run===0||st.run===1?.55:1);steam.set(1,POT[0],TRAY+.055,POT[2],st.pot);steam.set(2,CUP[0],TRAY+.03,CUP[2],st.heat);steam.set(3,JUG[0],TRAY+.075,JUG[2],st.heat*.3)
   })
-  put(kettle,rest);put(pot,pr);lid.position.set(...LID)
+  pose(kettle,rest);pose(pot,pr);lid.position.set(...LID)
   return st
 }
 function tray(p,a,b,f=1){
@@ -154,23 +142,23 @@ function simple(ctx,later){
     slab(g,w,0,.66,0,.8,.035,.8,.006);for(const s of [-1,1]){slab(g,d,s*.35,.6,0,.03,.08,.68,.004);slab(g,d,0,.6,s*.35,.68,.08,.03,.004);for(const t of [-1,1])slab(g,d,s*.35,.32,t*.35,.05,.645,.05,.006);slab(g,d,s*.35,.16,0,.026,.04,.66,.004)}
     ctx.obstacles.push([x-.41,z-.41,x+.41,z+.41,6.4,7.1])
     seats.forEach(([sx,sz],k)=>{const f=later&&(k+i)%2===0,q=group(root,x+sx,6.4,z+sz,r()*3);if(f){q.rotation.z=1.5;q.position.y+=.15}
-      mesh(q,lathe([[0,.43],[.14,.43],[.152,.424],[.152,.402],[.14,.396],[0,.396]],24),w);for(let n=0;n<4;n++){const b=n*TAU/4+.4,c=Math.cos(b),s=Math.sin(b);rod(q,d,c*.1,.4,s*.1,c*.145,0,s*.145,.014,8)}for(let n=0;n<4;n++){const b=n*TAU/4+.4,e=b+TAU/4;rod(q,d,Math.cos(b)*.128,.15,Math.sin(b)*.128,Math.cos(e)*.128,.15,Math.sin(e)*.128,.0085,6)}
+      put(q,'stool',{0:w,1:d})
       if(!f)ctx.obstacles.push([x+sx-.13,z+sz-.13,x+sx+.13,z+sz+.13,6.4,6.83])})
     if(later)continue
-    if(!i){const e=.6785;mesh(g,lathe([[0,0],[.045,0],[.062,.015],[.068,.045],[.055,.07],[.03,.08],[0,.094]],24),paint(0x3f5a60,.3),.05,e,.05);tube(g,paint(0x3f5a60,.3),[[.1,e+.03,.05],[.135,e+.05,.05],[.15,e+.075,.05]],.007,8,7);tube(g,bambooDark,[[0,e+.075,.05],[.01,e+.14,.05],[.09,e+.14,.05],[.1,e+.075,.05]],.0035,16,6);for(const [a,b] of [[-.2,.12],[.22,-.16],[-.12,-.2]])cup(g,celadon,a,e,b,1.25)}
+    if(!i){const e=.6785;put(g,'sidepot',{0:paint(0x3f5a60,.3),1:bambooDark,2:bare},.05,e,.05);for(const [a,b] of [[-.2,.12],[.22,-.16],[-.12,-.2]])cup(g,celadon,a,e,b,1.25)}
     else{const e=.6785;cup(g,china,.12,e,-.1,1.3);const o=group(g,-.1,e,.08,.5);slab(o,paint(0x7b2f25,.7),0,.009,0,.13,.018,.185,.003);slab(o,paint(0xd8cfb8,.9),.003,.009,0,.128,.013,.18,.001)}
   }
 }
 // 2126: grey table, a cracked pot, the kettle on its side, and a fern in the cup that was once filled.
 function leftovers(ctx,p,A){
   const rusty=paint(0x4d3a2e,.9,.2,{finish:'rust'}),dull=paint(0xb9b5a6,.6),earth=paint(0x3a2c1d,.98),stove=group(p,STOVE[0],.153,STOVE[1]);stove.rotation.z=.08
-  mesh(stove,lathe([[0,.0],[.075,0],[.108,.1],[.118,.25],[.104,.252],[.094,.17],[0,.16]],22),paint(0x6a4a3a,.95));mesh(stove,lathe([[0,.2],[.06,.195],[.1,.17]],16),earth)
+  put(stove,'stove',{0:paint(0x6a4a3a,.95),1:paint(0x54392d,.95)});mesh(stove,lathe([[0,.2],[.06,.195],[.1,.17]],16),earth)
   tray(p,paint(0x6f6a5c,.9),paint(0x57534a,.9),0)
-  const k=group(p,-.36,TOP+.088,.29,.9);k.rotation.set(1.5,.6,.3);const kg=kettleGeo();for(const n of ['color','pbr'])kg.deleteAttribute(n);mesh(k,kg,rusty,0,-.04,0)
-  const q=group(p,...POT,.7);q.rotation.z=.14;const pg=potGeo();for(const n of ['color','pbr'])pg.deleteAttribute(n);mesh(q,pg,paint(0x7a4c3a,.9))
+  const k=group(p,-.36,TOP+.088,.29,.9);k.rotation.set(1.5,.6,.3);put(k,'kettle',{0:rusty,1:paint(0x6b5c40,.95)},0,-.04,0)
+  const q=group(p,...POT,.7);q.rotation.z=.14;put(q,'pot',{0:paint(0x7a4c3a,.9)})
   cup(p,dull,.215,TRAY,.045);const o=group(p,.33,TRAY+.012,.1,.6);o.rotation.x=1.5;cup(o,dull,0,0,0);cup(p,dull,...CUP);cup(p,dull,...TALL,1,true)
   mesh(p,lathe([[0,.026],[.012,.027],[.026,.024]],14),earth,...CUP)
-  mesh(p,lathe([[0,0],[.038,0],[.043,.006],[.043,.078],[.031,.092],[.028,.09],[0,.05]],20),paint(0x7f8f80,.8),.56,TOP,.17)
+  put(p,'caddy',{0:paint(0x7f8f80,.8),1:paint(0x8c7a62,.95),2:paint(0x5f584c,.95),3:paint(0x6d6650,.95)},.56,TOP,.17)
   const h=holder(ctx,...A(CUP[0],CUP[1]+.024,CUP[2]),.4),f=leafy(ctx,fern(17,{n:9,len:.135,droop:1.7,up:1.15,spread:.008}),h);f.visible=deeds.has('tea');deeds.on(k=>{if(k==='tea')f.visible=true})
   // A sprig that grew in the stove whatever anybody did.
   leafy(ctx,fern(23,{n:8,len:.22,droop:1.5,up:1.1,spread:.03}),holder(ctx,...A(STOVE[0],.35,STOVE[1])))

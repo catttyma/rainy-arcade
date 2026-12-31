@@ -6,7 +6,7 @@ import {mesh,paint,box as kitBox,rod as kitRod} from '../kit.js'
 
 // Segment multiplier: distant copies are built from the same functions with fewer facets.
 let Q=1
-export const detail=(q,f)=>{const o=Q;Q=q;try{return f()}finally{Q=o}},isLow=()=>Q<1,isFar=()=>Q<.3
+export const detail=(q,f)=>{const o=Q;Q=q;try{return f()}finally{Q=o}},isLow=()=>Q<1,isFar=()=>Q<.3,level=()=>Q>=1?'full':Q>.5?'mid':Q>.3?'lo':'far'
 const seg=(n,m=1)=>Math.max(m,Math.round(n*Q),n>=14?Math.round(n*.36):1)
 export const rod=(p,m,a,b,c,d,e,f,r,n=r<.012?6:r<.03?8:12)=>kitRod(p,m,a,b,c,d,e,f,r,Math.max(4,seg(n)))
 export const tube=(p,mat,pts,r,s=16,n=6)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>new T.Vector3(...a))),seg(s,3),r,Q<1?Math.max(3,n-2):n),mat)
@@ -114,7 +114,7 @@ export const circle=(r,n=20,x=0,y=0,a0=0,a1=TAU)=>Array.from({length:n},(_,i)=>{
 
 function tidy(g,matrix){
   g=g.clone();if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()])
-  for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k)
+  for(const k of Object.keys(g.attributes))if(!['position','normal','uv','shade','tint'].includes(k))g.deleteAttribute(k)
   if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.attributes.position.count*2),2))
   g.morphAttributes={};g.userData={}
   if(matrix){g.applyMatrix4(matrix);if(matrix.determinant()<0){const i=g.index.array;for(let k=0;k<i.length;k+=3)[i[k],i[k+1]]=[i[k+1],i[k]]}}
@@ -126,7 +126,9 @@ export function proto(build){
   const m=new Map();g.traverse(o=>{if(o.isMesh){
     if(Q<.3){o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis()<.016)return}
     if(!m.has(o.material))m.set(o.material,[]);m.get(o.material).push(tidy(o.geometry,o.matrixWorld))}})
-  return[...m].map(([mat,l])=>[mergeGeometries(l),mat])
+  // Carved parts bring the shade of their hollows and colours of their own (street-carved.js); plain neighbours are filled up.
+  const fill=(l,k,n,f)=>{if(l.some(g=>g.attributes[k]))for(const g of l)if(!g.attributes[k]){const c=g.attributes.position.count,a=new Float32Array(c*n);for(let i=0;i<c;i++)for(let j=0;j<n;j++)a[i*n+j]=f[j];g.setAttribute(k,new T.BufferAttribute(a,n))}}
+  return[...m].map(([mat,l])=>{fill(l,'shade',1,[1]);fill(l,'tint',3,mat.color?.toArray());return[mergeGeometries(l),mat]})
 }
 // swap: Map(placeholder material -> material, or null to omit).
 export function stamp(parent,p,{x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1,swap}={}){

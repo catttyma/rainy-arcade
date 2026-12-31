@@ -6,6 +6,8 @@ import * as herbs from './nature-plants.js'
 import {lod,stretch,turn} from './plants-lod.js'
 import {fernStem,spray,trunk} from './plants-wood.js'
 import {life} from './nature-life.js'
+import {stamp} from './props_lib.js'
+import {part} from './street-carved.js'
 
 export async function build(ctx){
   const t0=performance.now()
@@ -160,9 +162,10 @@ function now(ctx,top){
   mesh(ctx.root,new T.CylinderGeometry(1.42,1.42,.3,24),soil,-6.3,.24,49.6)
   const band=[];for(let k=0;k<=20;k++){const a=k/20*tau;band.push([-6.24+Math.cos(a)*.44,1.12+.03*Math.sin(a*3),49.6+Math.sin(a)*.44])}tube(ctx.root,tie,band,.05,40,6)
   ctx.lamp(-4.9,.7,48,0xffc98a,1.3,{range:8});ball(ctx.root,paint(0xffe0b0,.4,0,{glow:6}),-4.9,.12,48,.09);ctx.lamp(-7.6,.8,47.9,0xffb870,.7,{range:7})
-  // Street trees in tiled planters on the column lines.
+  // Street trees in tiled planters on the column lines (tools/blender/street-stuff.py).
+  const fallen=paint(0x6f5a2c,.8),gravel=paint(0x77736a,.9),root=paint(0x5a4c3e,.95)
   for(const [s,z,h] of[[1,-15,3.5],[1,30,3.4],[1,35,3.4],[-1,-35,3.7],[-1,-10,3.3],[-1,20,3.8]]){
-    const x=s*3.52;slab(ctx.root,conc,x,.24,z,.74,.48,.74,.04);slab(ctx.root,lip,x,.47,z,.8,.07,.8,.02);box(ctx.root,soil,x,.49,z,.62,.05,.62);ctx.block(x,z,.8,.8)
+    const x=s*3.52;stamp(ctx.root,part('street-planter',{0:conc,1:lip,2:soil,3:fallen,4:gravel,5:root}),{x,z,ry:Math.PI/2*Math.round(z*1.3)});ctx.block(x,z,.8,.8)
     for(const e of[-1,1])rod(ctx.root,pipe,x+e*.2,.45,z+.1,x+e*.13,2.1,z+.05,.016,6);rod(ctx.root,tie,x-.16,1.7,z+.06,x+.16,1.7,z+.06,.014,5)
     const p=[],a=r()*tau;for(let i=0;i<=9;i++){const t=i/9;p.push([x-s*.5*t*t,.45+t*(h-1.1),z+.1*Math.sin(t*5+a),lerp(.062,.036,t)])}
     trunk(f,[0,2,4,6,8,9].map(i=>p[i]),{n:18,sides:12,flare:.55,roots:0,knots:4,stubs:3,moss:0,tone:.6,flute:.07})

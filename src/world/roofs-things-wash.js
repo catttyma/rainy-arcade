@@ -7,6 +7,7 @@ import {translate} from '../app/ui.js'
 import {seconds} from '../engine/shared.js'
 import {gust,gustAt,windDir} from '../engine/wind.js'
 import {lines,roof} from './roofs-plan.js'
+import {put} from './roofs-carved.js'
 import {blot,clamp,mix1,TAU} from './roofs-huts-kit.js'
 translate({'收衣服':'Take in the washing','晾衣服':'Hang out the washing'})
 const Y=roof.c.y,BASKET=[-4.3,Y+.2,-1.05]
@@ -45,7 +46,7 @@ export function washing(ctx,K,M){
   const {now,later,shared}=ctx,floor=float(Y+.03)
   // --- posts, wires, basket ---
   for(const [x,z0,,z1,y] of lines){for(const [z,s] of [[z0,1],[z1,-1]]){const lean=later&&x<-6&&s<0?.16:0;K.rod(M.galv,x,Y,z,x+lean,y+.05,z,.027,9);K.rod(M.galv,x-.24+lean,y-.02,z,x+.24+lean,y-.02,z,.018,7);K.beam(M.galv,[x,y-.35,z],[x+.2+lean,y-.03,z],.018);K.span(M.cement2,x-.13,x+.13,Y,Y+.1,z-.13,z+.13);ctx.obstacles.push([x-.05,z-.05,x+.05,z+.05,Y,y])}if(!later||x>-6)K.wire(M.steel,[x,y,z0],[x,y,z1],.035,.006,14,5);else K.wire(M.rust,[x,y,z0],[x+.4,Y+.03,z1-.9],.5,.006,14,5)}
-  const [bx,by,bz]=BASKET;K.surf(later?M.wood:M.blue,24,5,(u,v)=>{const a=-u*TAU,k=.24+.055*v;return[bx+Math.cos(a)*k*.82,Y+.01+v*.27,bz+Math.sin(a)*k*1.15]},true);for(const q of [0,.27])K.tube(later?M.wood:M.blue,Array.from({length:25},(_,i)=>{const a=i/24*TAU,k=.24+q*.2;return[bx+Math.cos(a)*k*.82,Y+.012+q,bz+Math.sin(a)*k*1.15]}),6,q?.013:.008);K.surf(later?M.soil:M.blue,16,1,(u,v)=>{const a=-u*TAU;return[bx+Math.cos(a)*.2*(1-v),Y+.02,bz+Math.sin(a)*.28*(1-v)]},true);ctx.obstacles.push([bx-.24,bz-.34,bx+.24,bz+.34,Y,Y+.3])
+  const [bx,by,bz]=BASKET;put(ctx.root,'basket',{0:later?M.cane:M.blue},bx,Y,bz);if(later)K.surf(M.soil,16,1,(u,v)=>{const a=-u*TAU;return[bx+Math.cos(a)*.2*(1-v),Y+.028,bz+Math.sin(a)*.28*(1-v)]},true);ctx.obstacles.push([bx-.24,bz-.34,bx+.24,bz+.34,Y,Y+.3])
   // --- the pieces: line, middle along it, kind, textile, size ---
   const list=now?[[0,-4.95,'sheet',0,1.95,1.3],[0,-2.7,'sheet',10,1.75,1.28],[1,-5.85,'shirt',4],[1,-5.2,'shirt',5],[1,-4.55,'shirt',2],[1,-3.85,'trousers',3,.42,1.02],[1,-3.2,'trousers',11,.42,.98],[1,-2.55,'shirt',13],[1,-1.95,'shirt',9],[2,-5.8,'towel',6,.46,.85],[2,-5.2,'towel',1,.44,.8],[2,-4.65,'towel',7,.44,.78],[2,-4.2,'sock',11],[2,-3.98,'sock',11],[2,-3.72,'sock',12],[2,-3.5,'sock',12],[2,-2.4,'sheet',8,1.3,1.22]]
     :[[1,-5.2,'shirt',5],[1,-3.4,'sheet',8,1.1,.95],[2,-4.7,'towel',1,.44,.8],[2,-2.6,'towel',6,.46,.6]]

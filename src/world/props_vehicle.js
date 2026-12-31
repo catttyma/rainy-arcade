@@ -2,6 +2,9 @@
 import * as T from 'three/webgpu'
 import {ball,box,drawText,group,label,mesh,paint,sheet} from '../kit.js'
 import {TAU,clamp,decay,lathe,lerp,noise,proto,quad,quad4,rect,rod,skin,slab,surf,track,tube} from './props_lib.js'
+import {pick,put} from './street-carved.js'
+// What lies in the crates of the truck: cabbages, pomelos, pumpkins.
+const LOAD=[pick('street-fruit',11,paint(0x7fa04c,.7),0xb9c98a,0x4f7a34),pick('street-fruit',20,paint(0xc6a03a,.6),0xb48a28,0x5c6b2a),pick('street-fruit',21,paint(0xb5562c,.6),0xc97a35,0x6b7a3a)]
 export const FRAME=paint(0x123461,.35,.2),CAB=paint(0x123462,.32,.12),DARKGLASS=paint(0x11181c,.06,.3)
 const black=paint(0x18191b,.65),rubber=paint(0x131414,.86),chrome=paint(0xcfd4d6,.15,1),steel=paint(0x7b8084,.4,.8),tan=paint(0x6e4526,.6),wire=paint(0x9ea3a5,.35,.8),amber=paint(0xe8820f,.18),red=paint(0xa40d12,.16),lens=paint(0xd5dfe3,.08,.3),grey=paint(0x55595c,.6,.3)
 const Rw=.325
@@ -56,7 +59,7 @@ export function truck(){
     for(const e of[-1,1])rod(g,CAB,e*.7,F,-.62,e*.7,1.72,-.62,.02);for(const y of[1.2,1.46,1.7])rod(g,CAB,-.7,y,-.62,.7,y,-.62,.016)
     // Cargo: slatted produce crates, cartons, tied-down striped tarpaulin.
     const crate=(x,y,z,m,k)=>{const q=group(g,x,y,z,(k%3-1)*.03);for(const e of[-1,1]){for(let i=0;i<4;i++){box(q,m,e*.24,.035+i*.065,0,.014,.04,.36);box(q,m,0,.035+i*.065,e*.18,.48,.04,.014)}box(q,m,e*.24,.13,.15,.022,.26,.03);box(q,m,e*.24,.13,-.15,.022,.26,.03)}box(q,m,0,.012,0,.48,.018,.36)
-      for(let i=0;i<8;i++)mesh(q,new T.IcosahedronGeometry(.075,1),paint([0x8fae56,0xc6a03a,0xb5562c][k%3],.75),-.165+(i%4)*.11,.2+.015*((i*7)%3),i<4?-.075:.08,i,i*2)}
+      for(let i=0;i<8;i++)put(q,LOAD[k%3],-.165+(i%4)*.11,.125+.015*((i*7)%3),i<4?-.075:.08,(i%3-1)*.2,i*2,(i%2-.5)*.3,k%3?1.7:1.02)}
     const cols=[paint(0x2f7f52,.6),paint(0x2d69a8,.6),paint(0xc9b13a,.6)];for(let i=0;i<6;i++)crate(-.42+(i%3)*.52-.1,F+Math.floor(i/3)*.27,-.3,cols[i%3],i);for(let i=0;i<3;i++)crate(-.42+i*.42,F,.12,cols[(i+1)%3],i+1)
     mesh(g,surf((u,v)=>{const x=(u-.5)*2,k=Math.abs(x),z=lerp(.36,1.9,v),e=Math.sin(clamp(v*1.04,0,1)*Math.PI)**.35;return[x*.735,F+.02+(k>.92?0:1)*.0+(.62*e*(1-k**7)+.05*noise(x*3,v*7,2))*1,z]},24,24,{c:[0,F-1,1.1]}),paint(0x3b6fa8,.55))
     for(let i=0;i<5;i++)mesh(g,surf((u,v)=>{const v2=.08+i*.18+v*.06,x=(u-.5)*2,k=Math.abs(x),e=Math.sin(clamp(v2*1.04)*Math.PI)**.35;return[x*.737,F+.026+.62*e*(1-k**7)+.05*noise(x*3,v2*7,2),lerp(.36,1.9,v2)]},24,2,{c:[0,F-1,1.1]}),paint(i%2?0xc0392f:0xe9e7de,.55))

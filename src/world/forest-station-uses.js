@@ -5,7 +5,7 @@ import {ball,box,mesh,paint,rod} from '../kit.js'
 import {translate} from '../app/ui.js'
 import {deeds} from '../deeds.js'
 import {gust} from '../engine/wind.js'
-import {lathe,surf,tube} from './props_lib.js'
+import {tube} from './props_lib.js'
 import {drawText} from '../kit.js'
 import {fern,leafy,pendulum} from './tea-props-kit.js'
 import {bell as BELL,lamps as LAMPS,lever as LEVER,station as S} from './forest-plan.js'
@@ -13,48 +13,50 @@ import {rig,spring} from './forest-station-rig.js'
 import {sources} from './forest-station-glow.js'
 import {board} from './forest-station-room.js'
 import {hash} from './tea-terrain-stone.js'
+import {loadCarved} from './carve-load.js'
+import {add,put} from './forest-station-carved.js'
+const cast=await loadCarved(['forest-bell-brass','forest-bell-iron']) // tools/blender/forest-engine.py bell
+const cut=k=>{const g=cast['forest-bell-'+k].clone();g.deleteAttribute('shade');return g}
 translate({'拉站鈴':'Ring the station bell','扳號誌桿':'Pull the signal lever','扳回號誌桿':'Put the lever back','推推號誌桿':'Lean on the lever','點月台提燈':'Light the platform lantern','捻暗提燈':'Turn the lantern down','輕推提燈':'Nudge the lantern','蓋車票':'Stamp a ticket','再蓋一次':'Stamp it again','掛許願牌':'Hang a wish tag','撥動許願牌':'Stir the wish tags'})
 const SERIF='"DFKai-SB","BiauKai","KaiTi","Microsoft JhengHei",serif',TAU=Math.PI*2,V=[0,0,1],ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
+const LENS=new T.SphereGeometry(1,14,6).rotateZ(Math.PI/2)
 export const SIGNAL={x:16.2,y:5.05,z:3.95}
 const RACK={x0:4.05,x1:7.35,z:-17.7,y:[6.32,5.78]}
 
-function lampBody(g,later,glowing=true){
-  const e=paint(later?0x566253:0x23443c,.4),i=paint(later?0x5a3a28:0x2b2d2f,.5,.5),b=paint(0xffb566,.35,0,{glow:7}),p=paint(later?0x8d9684:0xe9dcc0,.25,0,{glow:.55})
-  rod(g,i,0,0,0,0,-.12,0,.006,6);mesh(g,lathe([[.001,-.1],[.03,-.105],[.05,-.14],[.17,-.2],[.175,-.215],[.05,-.2],[.001,-.19]],22),e)
-  mesh(g,lathe([[.055,-.2],[.082,-.25],[.085,-.31],[.06,-.37],[.035,-.38]],18),p);if(glowing)ball(g,b,0,-.29,0,.026,.042,.026)
-  mesh(g,lathe([[.066,-.365],[.07,-.375],[.05,-.4],[.001,-.405]],18),i);for(let k=0;k<4;k++){const a=k*TAU/4+.4;tube(g,i,[[Math.cos(a)*.06,-.2,Math.sin(a)*.06],[Math.cos(a)*.095,-.28,Math.sin(a)*.095],[Math.cos(a)*.066,-.37,Math.sin(a)*.066]],.0035,8,4)}
+function lampBody(g,later){
+  const e=paint(later?0x566253:0x1f4a3e,.3),i=paint(later?0x5a3a28:0x2b2d2f,.5,.5),p=paint(later?0x8d9684:0xffcb88,.25,0,{glow:.75}),w=paint(later?0x9a9882:0xe6dcc4,.35,0,{glow:.16})
+  add(g,'lamp',{iron:i,green:e,glass:p,white:w})
 }
 export function uses(K,M,ctx){
   const {now,later,shared}=ctx,parts={},sound=(k,x,y,z,on)=>shared.audio?.use(k,{x,y,z,on}),tilt=(x,z)=>later?(hash(x*7,z*7,5)-.5)*.12:0,walker=()=>shared.walker
   // --- lamp posts of the platform ---
   LAMPS.forEach(([x,y,z],i)=>{
-    const X=x-.42,t=tilt(x,z);K.plank(M.beam,[X,.6,z],[X+t,y+.62,z],.12,.12,V);K.plank(M.beam,[X+t-.12,y+.42,z],[x+.14+t,y+.42,z],.07,.09);K.plank(M.beam,[X+t*.8,y+.02,z],[x-.1+t,y+.4,z],.05,.06);K.rod(M.iron,x+t,y+.38,z,x+t,y+.3,z,.008,6);K.box(M.stone[1],X,.93,z,.24,.08,.24);ctx.obstacles.push([X-.07,z-.07,X+.07,z+.07,.9,3.6])
+    const X=x-.42,t=tilt(x,z);K.timber(M.beam,[X,.6,z],[X+t,y+.62,z],.12,.12,V);K.timber(M.beam,[X+t-.12,y+.42,z],[x+.14+t,y+.42,z],.07,.09,[0,1,0],.01);K.timber(M.beam,[X+t*.8,y+.02,z],[x-.1+t,y+.4,z],.05,.06,[0,1,0],.008);const I={iron:M.iron};put(ctx.root,'shoe',I,X+t*.08,.9,z);put(ctx.root,'cap',I,X+t,y+.622,z);put(ctx.root,'eye',I,x+t,y+.42,z);ctx.obstacles.push([X-.07,z-.07,X+.07,z+.07,.9,3.6])
     parts['lamp'+i]={at:[x+t,y+.3,z],build:g=>lampBody(g,later),lit:now&&i?1:0}
     if(now&&i)ctx.lamp(x,y-.08,z,0xffb068,i===1?2.6:2.2,{range:11})
   })
-  parts.room={at:[7.6,3.5,9.3],build:g=>{const c=paint(0x17181a,.7),e=paint(later?0x5c6a58:0xd6d0bd,.35),b=paint(0xffbd74,.4,0,{glow:7});rod(g,c,0,0,0,0,-.42,0,.005,5);mesh(g,lathe([[.03,-.4],[.05,-.43],[.21,-.52],[.215,-.535],[.05,-.45],[.001,-.44]],24),e);ball(g,b,0,-.5,0,.036,.05,.036)},lit:now?1:0}
+  parts.room={at:[7.6,3.5,9.3],build:g=>{const c=paint(0x17181a,.7),e=paint(later?0x5c6a58:0xd6d0bd,.35),b=paint(0xffbd74,.4,0,{glow:7});add(g,'roomlamp',{iron:c,white:e,brass:paint(later?0x6b7355:0xb58a42,.35,later?.2:.8)});ball(g,b,0,-.5,0,.036,.05,.036)},lit:now?1:0}
   if(now)ctx.lamp(7.6,2.92,9.3,0xffb060,5.2,{range:11})
   // --- bell on its post ---
-  {const {x,y,z}=BELL,X=x-.38;K.plank(M.beam,[X,.6,z],[X+tilt(x,z),y+.55,z],.12,.12,V);K.plank(M.beam,[X-.1,y+.34,z],[x+.2,y+.34,z],.08,.1);K.plank(M.beam,[X,y-.05,z],[x-.12,y+.3,z],.05,.06);ctx.obstacles.push([X-.07,z-.07,X+.07,z+.07,.9,3.4])
-    parts.bell={at:[x,y+.28,z],build:g=>{const b=paint(later?0x5f7a68:0xb08a42,later?.7:.25,later?.2:.85),i=paint(0x2b2d2f,.5,.5);box(g,i,0,-.015,0,.05,.05,.03);mesh(g,lathe([[.001,-.05],[.05,-.055],[.075,-.085],[.085,-.16],[.105,-.215],[.138,-.255],[.142,-.27],[.128,-.268],[.09,-.2],[.07,-.09],[.001,-.07]],28),b);mesh(g,new T.TorusGeometry(.112,.004,6,28),b,0,-.222,0,Math.PI/2)}}
+  {const {x,y,z}=BELL,X=x-.38;K.timber(M.beam,[X,.6,z],[X+tilt(x,z),y+.55,z],.12,.12,V);K.timber(M.beam,[X-.1,y+.34,z],[x+.2,y+.34,z],.08,.1,[0,1,0],.01);K.timber(M.beam,[X,y-.05,z],[x-.12,y+.3,z],.05,.06,[0,1,0],.008);put(ctx.root,'shoe',{iron:M.iron},X,.9,z);put(ctx.root,'cap',{iron:M.iron},X+tilt(x,z),y+.552,z);ctx.obstacles.push([X-.07,z-.07,X+.07,z+.07,.9,3.4])
+    parts.bell={at:[x,y+.28,z],build:g=>{const b=paint(later?0x5f7a68:0xb08a42,later?.7:.25,later?.2:.85),i=paint(0x2b2d2f,.5,.5);mesh(g,cut('brass'),b);mesh(g,cut('iron'),i)}}
     parts.clapper={at:[x,y+.2,z],build:g=>{const i=paint(0x2b2d2f,.5,.5),r=paint(later?0x777059:0x9a8055,.95);rod(g,i,0,0,0,0,-.2,0,.006,6);ball(g,i,0,-.2,0,.026);tube(g,r,[[0,-.22,0],[.006,-.5,.004],[-.004,-.8,0],[0,-(later?.62:1.06),0]],.009,16,7);if(!later)ball(g,r,0,-1.07,0,.02,.034,.02)}}
   }
   // --- lever frame and signal ---
-  {const {x,z}=LEVER;K.plank(M.beam,[x-.5,.96,z],[x+.5,.96,z],.34,.1);for(const s of [-.33,-.11,.11,.33])K.box(M.iron,x+s-.06,1.12,z,.018,.24,.26);K.plank(M.iron,[x-.42,1.23,z+.1],[x+.34,1.23,z+.1],.03,.03);ctx.obstacles.push([x-.5,z-.18,x+.5,z+.18,.9,1.9])
-    const arm=(g,c)=>{const i=paint(later?0x6b4030:0xa8abab,.35,.85),k=paint(later?0x6b4032:c,.45);box(g,k,0,.32,0,.02,.72,.045);rod(g,i,0,.66,0,0,.98,0,.014,10);ball(g,i,0,.99,0,.019,.022,.019);box(g,i,0,.72,.04,.012,.2,.012);rod(g,i,0,.8,.02,0,.8,.055,.005,6)}
+  {const {x,z}=LEVER;K.timber(M.beam,[x-.5,.96,z],[x+.5,.96,z],.34,.1);put(ctx.root,'levers',{black:M.iron},x,1.04,z);for(let i=0;i<5;i++)K.r();ctx.obstacles.push([x-.5,z-.18,x+.5,z+.18,.9,1.9])
+    const arm=(g,c)=>{const i=paint(later?0x6b4030:0xa8abab,.35,.85),k=paint(later?0x6b4032:c,.45);add(g,'lever',{red:k,steel:i})}
     parts.lever={at:[x,1.04,z],build:g=>arm(g,0x9c2a1c),turn:[.34,0,0]};parts.lever1={at:[x-.23,1.04,z],build:g=>arm(g,0x2a4a5c),turn:[.34,0,0]};parts.lever2={at:[x+.23,1.04,z],build:g=>arm(g,0xd6d0bd),turn:[later?-.1:.34,0,0]}
-    const G=SIGNAL;K.trunk(M,[G.x+.16,-.4,G.z],[G.x+.16+(later?.22:0),G.y+.65,G.z],.1,{n:12,bark:false,r2:.075});K.lathe(M.black,G.x+.16+(later?.22:0),G.y+.64,G.z,[[.1,0],[.05,.05],[.02,.14],[.001,.2]],12)
+    const G=SIGNAL;K.trunk(M,[G.x+.16,-.4,G.z],[G.x+.16+(later?.03:0),G.y+.65,G.z],.1,{n:12,bark:false,r2:.075});put(ctx.root,'sigtop',{black:M.black},G.x+.16+(later?.03:0),G.y+.65,G.z) // in 2126 it leans no further than its bracket can hold
     for(let i=0;i<13;i++)K.rod(M.iron,G.x+.16,.6+i*.32,G.z+.02,G.x+.16,.6+i*.32,G.z+(i%2?.24:-.2),.009,5)
-    K.box(M.black,G.x+.13,G.y,G.z-.3,.13,.2,.16);K.lathe(M.black,G.x+.13,G.y+.1,G.z-.3,[[.07,0],[.03,.05],[.03,.08],[.001,.09]],10);K.tube(M.iron,[[x,1.0,z-.1],[x+1.2,.98,z-.4],[14,.9,3.2],[G.x,.5,G.z-.12],[G.x+.02,1.4,G.z-.12],[G.x+.02,G.y-.25,G.z-.12]],5,.005)
-    parts.arm={at:[G.x,G.y,G.z],build:g=>{const r=paint(later?0x7a4a3a:0xa62a1a,.45),w=paint(later?0x9a9482:0xe4dcc6,.5),i=paint(0x1b1d20,.5,.3);box(g,r,-.02,0,.62,.018,.2,1.1);box(g,w,-.031,0,.93,.004,.2,.13);box(g,w,.0,0,.62,.018,.19,1.08);rod(g,i,-.05,0,0,.12,0,0,.03,12);box(g,i,-.01,.02,-.1,.014,.05,.24)
-      for(const [y,z] of [[0,-.3],[.229,-.193]])mesh(g,new T.TorusGeometry(.082,.012,6,22),i,-.02,y,z,0,Math.PI/2)}}
-    for(const [k,c,y,z] of [['red',0xff2a12,0,-.3],['green',0x1fd98a,.229,-.193]])parts[k]={at:[G.x,G.y,G.z],lit:0,build:g=>{const m=paint(later?0x59605a:c,.12,0,{glow:3.2});const o=ball(g,m,-.022,y,z,.012,.075,.075)}}
+    put(ctx.root,'sigcase',{black:M.black},G.x,G.y,G.z);put(ctx.root,'pulley',{black:M.black,steel:M.rail},13,.9,3.6,.25);put(ctx.root,'pulley',{black:M.black,steel:M.rail},13.88,.9,3.25,.3);K.tube(M.iron,[[x,1.0,z-.1],[13,1.021,3.6],[13.88,1.021,3.25],[G.x,.5,G.z-.12],[G.x+.02,1.4,G.z-.12],[G.x+.02,G.y-.25,G.z-.12]],5,.005)
+    parts.arm={at:[G.x,G.y,G.z],build:g=>{const r=paint(later?0x7a4a3a:0xa62a1a,.45),w=paint(later?0x9a9482:0xe4dcc6,.5),i=paint(0x1b1d20,.5,.3);add(g,'sigarm',{red:r,white:w,black:i});box(g,w,-.004,0,.62,.012,.185,1.07)}}
+    for(const [k,c,y,z] of [['red',0xff2a12,0,-.3],['green',0x1fd98a,.229,-.193]])parts[k]={at:[G.x,G.y,G.z],lit:0,build:g=>{const m=paint(later?0x59605a:c,.12,0,{glow:3.2});const o=mesh(g,LENS,m,-.022,y,z);o.scale.set(.012,.075,.075)}}
   }
   // --- stamp at the hatch: sill outside, a small press, the ticket ---
   const HX=(S.hatch.x0+S.hatch.x1)/2,HY=S.hatch.y0
-  K.plank(M.bench,[S.hatch.x0-.1,HY-.03,6.84],[S.hatch.x1+.1,HY-.03,6.84],.34,.045);for(const s of [.02,1.08])K.plank(M.beam,[S.hatch.x0+s,HY-.3,6.96],[S.hatch.x0+s,HY-.06,6.72],.04,.05)
-  K.rbox(M.black,HX+.12,HY+.012,6.84,.13,.035,.17);K.box(M.black,HX+.12,HY+.1,6.915,.05,.18,.03);for(let i=0;i<6;i++)K.rod(M.iron,S.hatch.x0+.09+i*.185,HY+.02,7.05,S.hatch.x0+.09+i*.185,S.hatch.y1-.02,7.05,.008,6)
-  parts.press={at:[HX+.12,HY+.17,6.91],build:g=>{const i=paint(later?0x3a322a:0x15171a,.4,.4),b=paint(later?0x6b7355:0xb58a42,.3,.8),w=paint(0x6a3a22,.4);box(g,i,0,.005,-.07,.034,.03,.2);rod(g,b,0,0,-.075,0,-.07,-.075,.02,12);box(g,i,0,-.08,-.075,.06,.02,.06);rod(g,w,0,.02,-.165,0,.075,-.2,.014,9);ball(g,w,0,.085,-.205,.022)}}
+  K.plank(M.bench,[S.hatch.x0-.1,HY-.03,6.84],[S.hatch.x1+.1,HY-.03,6.84],.34,.045);for(const s of [.02,1.08])put(ctx.root,'sill',{black:M.iron},S.hatch.x0+s,HY-.053,6.966);for(let i=0;i<10;i++)K.r()
+  put(ctx.root,'press',{black:M.black,brass:M.brass},HX+.12,HY,6.91);for(let i=0;i<6;i++)K.rod(M.iron,S.hatch.x0+.09+i*.185,HY+.02,7.05,S.hatch.x0+.09+i*.185,S.hatch.y1-.02,7.05,.008,6)
+  parts.press={at:[HX+.12,HY+.17,6.91],build:g=>{const i=paint(later?0x3a322a:0x15171a,.4,.4),b=paint(later?0x6b7355:0xb58a42,.3,.8),w=paint(0x6a3a22,.4);add(g,'pressarm',{black:i,brass:b,wood:w})}}
   const ticket=(stamped)=>board(300,170,later?'#cbbd92':'#ead9a8',false,(c,w,h)=>{drawText(c,'霧杉驛',w*.36,38,34,'#5b2b20',{font:SERIF});drawText(c,'→ 一百年後',w*.42,84,34,'#2c2a24',{font:SERIF});drawText(c,'單程・憑票看螢火',w*.42,132,22,'#5b4a34');c.strokeStyle='#5b2b20';c.lineWidth=3;c.strokeRect(8,8,w-16,h-16);if(stamped){c.save();c.translate(w*.81,h*.52);c.rotate(-.22);c.strokeStyle=c.fillStyle='rgba(168,34,22,.85)';c.lineWidth=4;c.beginPath();c.arc(0,0,42,0,7);c.stroke();drawText(c,'2126',0,-9,24,'rgba(168,34,22,.9)');drawText(c,'可再來',0,17,19,'rgba(168,34,22,.9)');c.restore()}})
   const card=(m,k=1)=>g=>{const o=mesh(g,new T.PlaneGeometry(.105*k,.06*k),m,0,.003,0,-Math.PI/2,0,Math.PI);box(g,paint(later?0xa89a74:0xd9c48e,.9),0,.0005,0,.105*k,.002,.06*k)}
   if(now){parts.blank={at:[HX+.12,HY+.03,6.82],build:card(ticket(false))};parts.ticket={at:[HX-.22,HY-.005,6.8],build:card(ticket(true),1.35)}}
@@ -63,7 +65,7 @@ export function uses(K,M,ctx){
   const R=RACK;for(const x of [R.x0,R.x1]){K.trunk(M,[x,4.6,R.z],[x+tilt(x,3),6.62,R.z],.065,{n:9});ctx.obstacles.push([x-.08,R.z-.08,x+.08,R.z+.08,4.8,6.6])}ctx.obstacles.push([R.x0,R.z-.06,R.x1,R.z+.06,4.8,6.5]);K.trunk(M,[R.x0-.25,6.6,R.z],[R.x1+.25,6.6,R.z],.05,{n:9,bark:false})
   const ropeY=(x,k)=>R.y[k]-Math.sin((x-R.x0)/(R.x1-R.x0)*Math.PI)*.09;for(const k of [0,1]){if(later&&k)continue;K.tube(M.rope,Array.from({length:9},(_,i)=>{const x=R.x0+(R.x1-R.x0)*i/8;return[x,ropeY(x,k),R.z]}),6,.011)}
   const words=['平安','早點回家','再看一次螢火','山還在就好','給一百年後','明年見'],woods=['#c79a63','#b98850','#d3b07c'],faces=words.map((w,i)=>board(96,250,later?'#8d866f':woods[i%3],later,(c,W,H)=>{const a=[...w],s=Math.min(44,190/a.length);c.fillStyle='#3a2a1c';c.beginPath();c.arc(W/2,20,7,0,7);c.fill();a.forEach((q,j)=>drawText(c,q,W/2,H/2+18+(j-(a.length-1)/2)*s*1.04,s,later?'#4b4636':'#2a1c12',{font:SERIF}))}))
-  const tag=(i,m)=>g=>{const w=paint(later?0x7d7663:0xb98850,.85),c=paint(later?0x777059:[0xa8322a,0xd9cba8,0x3d5a4a][i%3],.9);box(g,w,0,-.2,0,.074,.19,.008);for(const s of [-1,1])mesh(g,new T.PlaneGeometry(.072,.186),m,0,-.2,s*.0046,0,s<0?Math.PI:0);tube(g,c,[[0,.012,.012],[.004,-.05,.008],[0,-.116,0]],.0026,6,4);tube(g,c,[[0,.012,-.012],[-.004,-.05,-.008],[0,-.116,0]],.0026,6,4)}
+  const tag=(i,m)=>g=>{const w=paint(later?0x7d7663:0xb98850,.85),c=paint(later?0x777059:[0xa8322a,0xd9cba8,0x3d5a4a][i%3],.9);box(g,w,0,-.2,0,.074,.19,.008);for(const s of [-1,1])mesh(g,new T.PlaneGeometry(.072,.186),m,0,-.2,s*.0046,0,s<0?Math.PI:0);tube(g,c,[[0,.012,.012],[.004,-.05,.008],[0,-.116,0]],.0026,4,4);tube(g,c,[[0,.012,-.012],[-.004,-.05,-.008],[0,-.116,0]],.0026,4,4)}
   const tags=[],N=later?6:22;for(let i=0;i<N;i++){const k=later?0:i%2,x=R.x0+.3+(R.x1-R.x0-.6)*((i+.5+(hash(i,1,7)-.5)*.6)/N);if(Math.abs(x-5.9)<.1&&!k)continue;tags.push({id:'tag'+i,x,y:ropeY(x,k),v:0,a:0,b:0,w:0,s:hash(i,2,7)*9});parts['tag'+i]={at:[x,ropeY(x,k),R.z],build:tag(i,faces[i%6])}}
   const mine={id:'mine',x:5.9,y:ropeY(5.9,0),v:0,a:0,b:0,w:0,s:2};tags.push(mine)
   parts.mine={at:[5.9,mine.y,R.z],build:tag(0,later?board(96,250,'#a5875a',false,(c,W,H)=>[...'明年見'].forEach((q,j)=>drawText(c,q,W/2,84+j*52,48,'#33261a',{font:SERIF}))):board(96,250,'#e0bd86',false,(c,W,H)=>[...'明年見'].forEach((q,j)=>drawText(c,q,W/2,84+j*52,48,'#2a1c12',{font:SERIF}))))}
